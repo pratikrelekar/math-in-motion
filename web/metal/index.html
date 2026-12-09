@@ -12,7 +12,18 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-600.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
 <link rel="stylesheet" href="../shared/mim.css">
+<style>
+  /* equations: typeset by KaTeX when it loads; the TeX source stays readable if it doesn't */
+  .tex, .texd { font-family: var(--serif); }
+  .texd { display: block; text-align: center; margin: 1.3rem 0; overflow-x: auto; overflow-y: hidden; font-size: 1.12rem; padding: 0.2rem 0; }
+  .derive { background: var(--paper-2); border-radius: var(--radius); padding: 0.4rem 1.1rem 0.6rem; margin: 1.4rem 0; }
+  .derive summary { cursor: pointer; font: 600 0.95rem/1.4 var(--sans); padding: 0.55rem 0; }
+  .derive[open] summary { margin-bottom: 0.2rem; }
+  .sources { font: 400 0.92rem/1.6 var(--sans); color: var(--ink-2); }
+  .sources li { margin-bottom: 0.35rem; }
+</style>
 </head>
 <body>
 
@@ -94,12 +105,35 @@
 
 <section class="col">
   <p>That recipe, multiply by a test wave and then average, is the Fourier transform:</p>
-  <p class="formula"><span class="math">ŝ(f) = ∫ s(t) e<sup>−2πift</sup> dt</span></p>
-  <p>Every spectrum on the rest of this page is made exactly this way. (If you want to see why the test wave is written with <span class="math">e</span> and <span class="math">i</span>, <a href="../fourier/index.html">the first lesson</a> has a slider for that.)</p>
+  <span class="texd">\hat{s}(f) = \int_{-\infty}^{\infty} s(t)\, e^{-2\pi i f t}\, dt</span>
+  <p>Every spectrum on the rest of this page is made exactly this way. (If you want to see why the test wave is written with <span class="tex">e</span> and <span class="tex">i</span>, <a href="../fourier/index.html">the first lesson</a> has a slider for that, and the derivation.)</p>
+  <details class="derive">
+    <summary>What the live spectrum actually computes</summary>
+    <p>A guitar note changes as it rings, so the panels above don't transform the whole recording. They take a short slice of 4,096 samples (85 to 93 milliseconds, depending on your device's sample rate), taper its ends with a window <span class="tex">w</span>, and run the fast Fourier transform on that, sliding along as the sound plays:</p>
+    <span class="texd">X_m[k] = \sum_{n=0}^{N-1} x[n + mH]\; w[n]\; e^{-2\pi i k n / N}, \qquad w[n] = \sin^2\!\left(\frac{\pi n}{N}\right)</span>
+    <p>This is the <em>short-time Fourier transform</em>; <span class="tex">H</span> is how far the slice moves each time. The taper (a Hann window) matters: cutting a wave off abruptly at the slice's edges is itself a sharp change, and sharp changes spread energy over every frequency. Tapering trades a little sharpness for much less of that "leakage". The slice length is a choice, too: it gives bins about 11 Hz apart, enough to separate the chord's notes but not to follow very fast changes.</p>
+  </details>
 
   <h2>Squash a wave, get harmonics</h2>
   <p>An amp's distortion is a squash curve: quiet parts of the wave are boosted, loud parts are flattened against a ceiling. Feed in one pure tone, the low E, and its Fourier transform is a single bar. Turn up the gain and new bars appear at three, five and seven times the note. These are harmonics, and they are exactly what "crunch" is made of.</p>
   <p>A perfectly even squash only makes odd harmonics, which sound buzzy. Valves are biased off-centre, so one side clips sooner; that adds even harmonics, which sound warmer. Try the bias slider.</p>
+  <p>The squash curve on this page is a scaled hyperbolic tangent, with gain <span class="tex">g</span> and bias <span class="tex">b</span>:</p>
+  <span class="texd">y = \frac{\tanh\big(g\,(x + b)\big)}{\tanh\big(g\,(1 + |b|)\big)}</span>
+  <p>Small <span class="tex">g</span> leaves the wave almost untouched; large <span class="tex">g</span> flattens it into a square. (The bottom line just rescales so the loudest output is 1.)</p>
+  <details class="derive">
+    <summary>Why an even squash makes only odd harmonics</summary>
+    <p>Feed in <span class="tex">x = A\sin\theta</span> with <span class="tex">\theta = 2\pi f t</span>. With no bias the curve is odd, <span class="tex">F(-x) = -F(x)</span>, and half a cycle later the input has flipped sign, <span class="tex">\sin(\theta + \pi) = -\sin\theta</span>. So the output flips too:</p>
+    <span class="texd">y(\theta + \pi) = -\,y(\theta)</span>
+    <p>An even harmonic <span class="tex">\sin(2m\theta)</span> repeats every half cycle instead of flipping, so it can't be part of a wave with this symmetry: every even Fourier coefficient is zero. To see where the odd ones come from, expand the curve as a power series and use a triple-angle identity:</p>
+    <span class="texd">\tanh u = u - \frac{u^3}{3} + \frac{2u^5}{15} - \cdots, \qquad \sin^3\theta = \frac{3\sin\theta - \sin 3\theta}{4}</span>
+    <p>The cubic term turns the note into a bit of itself plus a new tone at <span class="tex">3f</span>; the fifth power adds <span class="tex">5f</span>, and so on. Turn the gain right up and the output approaches a square wave, whose series has every odd harmonic, fading only as <span class="tex">1/n</span>:</p>
+    <span class="texd">\operatorname{sq}(\theta) = \frac{4}{\pi}\left(\sin\theta + \frac{\sin 3\theta}{3} + \frac{\sin 5\theta}{5} + \cdots\right)</span>
+    <p>A bias breaks the symmetry. Then the series has an <span class="tex">x^2</span> term, and <span class="tex">\sin^2\theta = \tfrac12(1 - \cos 2\theta)</span> puts energy at <span class="tex">2f</span>, the octave, plus a constant offset. Reviews of amp modelling describe exactly this split: symmetric curves give a tail of odd harmonics, asymmetric ones give even and odd.</p>
+  </details>
+  <details class="derive">
+    <summary>A digital amp's hidden problem: harmonics above f_s/2</summary>
+    <p>Squashing a wave creates harmonics with no upper limit, but a digital signal can only hold frequencies up to half its sample rate. Anything higher folds back down (the aliasing from <a href="../fourier/index.html">the first lesson</a>) and lands at frequencies that aren't multiples of the note, which sounds harsh and out of tune. Digital amp models fight it by <em>oversampling</em>: running the squash at several times the normal rate, then filtering before coming back down. One early commercial modeller evaluated its distortion at 249.6 kHz, eight times its normal rate.</p>
+  </details>
 </section>
 
 <figure class="inst" id="w-clip">
@@ -132,6 +166,14 @@
   <h2>Why metal loves power chords</h2>
   <p>Distortion does something else too: it mixes the notes of a chord together, creating new tones at their sums and differences. Whether those new tones sound good depends on where they land.</p>
   <p>An E5 power chord is just two notes, E (82 Hz) and the fifth above it, B (123 Hz). Draw a line at every multiple of 41 Hz, half the root: that's the root's harmonic family. With the fifth, every new tone lands on a line, even 123 − 82 = 41 Hz, a deep note an octave below the root, so the chord fuses into one huge note. Swap the B for G♯, the major third, and the new tones land between the lines, where they clash and beat against each other: mud.</p>
+  <details class="derive">
+    <summary>Where the new tones land, in one line of algebra</summary>
+    <p>Feed in two notes, <span class="tex">x = a\cos(2\pi f_1 t) + b\cos(2\pi f_2 t)</span>, and expand the squash curve as <span class="tex">y = c_1 x + c_2 x^2 + c_3 x^3 + \cdots</span>. Multiplying cosines makes sums and differences of their frequencies, so <span class="tex">x^2</span> brings in <span class="tex">2f_1</span>, <span class="tex">2f_2</span> and <span class="tex">f_2 \pm f_1</span>; <span class="tex">x^3</span> brings in <span class="tex">3f_1</span>, <span class="tex">2f_1 \pm f_2</span>, <span class="tex">2f_2 \pm f_1</span>, and so on. In general every new tone sits at</p>
+    <span class="texd">m f_1 + n f_2 \qquad (m, n \text{ integers, positive or negative})</span>
+    <p>For a perfect fifth, <span class="tex">f_2 / f_1 = 3/2</span>. Write <span class="tex">f_1 = 2g</span> and <span class="tex">f_2 = 3g</span>; then every product is <span class="tex">(2m + 3n)\,g</span>, a whole multiple of <span class="tex">g = f_1/2</span>. Every new tone lands on one harmonic family, whose lowest member is an octave below the root.</p>
+    <p>Guitars are tuned in equal temperament, where the fifth is <span class="tex">2^{7/12} \approx 1.4983</span>, about 0.1% flat of <span class="tex">3/2</span>. For E (82.41 Hz) and B (123.47 Hz) the products land within 0.3 Hz of the family lines, so any beating is slower than once every three seconds: the chord fuses. The major third is <span class="tex">2^{4/12} \approx 1.2599</span>. Even a pure <span class="tex">5/4</span> would put the products on a family two octaves below the root, a much denser comb. Being 0.8% sharp of that, E and G♯ (103.83 Hz) give products that miss even those lines by 0.8 to 1.6 Hz, so they beat about once or twice a second.</p>
+  </details>
+  <p>What do listeners actually hear? In a study of 171 listeners rating real guitar chords through valve amps, every step up in distortion made all chord types less pleasant. Clean, major chords edged power chords slightly (7.52 vs 7.40 out of 10). With heavy distortion, power chords came out ahead (6.06 vs 5.61), and that gap grew significantly as the distortion went up. The difference is real but modest next to how much listeners disagreed with each other. Minor and altered chords fell much further. So the maths explains a preference rather than a rule, which is roughly how metal guitarists use it.</p>
 </section>
 
 <figure class="inst" id="w-pc">
@@ -155,7 +197,18 @@
 <section class="col">
   <h2>Shape the tone: EQ and the cabinet</h2>
   <p>Once a sound is split into frequencies, tone controls are just curves that multiply the spectrum. The famous "scooped mids" metal sound boosts the bass and treble and cuts the middle. And a speaker cabinet is a filter too: straight out of the amp, distortion is fizzy, with a lot of energy above 5 kHz; the cabinet rolls that off.</p>
-  <p>Record a single click through a cabinet and you get its <em>impulse response</em>. Its Fourier transform is the curve below. Playing through the cabinet, which mathematicians call convolution, is the same as multiplying the two spectra. That is how every amp-simulator plugin works: transform, multiply, transform back.</p>
+  <p>Record a single click through a cabinet and you get its <em>impulse response</em>. Its Fourier transform is the curve below. Playing through the cabinet, which mathematicians call convolution, is the same as multiplying the two spectra. Amp-simulator plugins use the same idea: many load a measured impulse response of a real cabinet and convolve the guitar with it, often using the FFT to do it fast.</p>
+  <span class="texd">y = h * x \quad\Longleftrightarrow\quad \hat{y}(f) = \hat{h}(f)\,\hat{x}(f)</span>
+  <p>(The proof is in <a href="../fourier/index.html">the first lesson</a>.) The tone knobs and the cabinet on this page are built from <em>biquad</em> filters, the standard building block of audio EQ. Each one is a short recipe that mixes the current input sample with the last two inputs and the last two outputs. Its transfer function, the digital version of the EQ curve, is</p>
+  <span class="texd">H(z) = \frac{b_0 + b_1 z^{-1} + b_2 z^{-2}}{a_0 + a_1 z^{-1} + a_2 z^{-2}}, \qquad z = e^{2\pi i f / f_s}</span>
+  <details class="derive">
+    <summary>The "mids" knob as a formula</summary>
+    <p>A peaking EQ that boosts or cuts by <span class="tex">G</span> decibels around a centre frequency <span class="tex">f_0</span> uses these coefficients, from Robert Bristow-Johnson's Audio EQ Cookbook, which is also what web browsers use:</p>
+    <span class="texd">A = 10^{G/40}, \qquad \omega_0 = \frac{2\pi f_0}{f_s}, \qquad \alpha = \frac{\sin\omega_0}{2Q}</span>
+    <span class="texd">b_0 = 1 + \alpha A, \quad b_1 = -2\cos\omega_0, \quad b_2 = 1 - \alpha A, \qquad a_0 = 1 + \frac{\alpha}{A}, \quad a_1 = -2\cos\omega_0, \quad a_2 = 1 - \frac{\alpha}{A}</span>
+    <p>At <span class="tex">f = f_0</span> the gain is exactly <span class="tex">A^2</span>, which is <span class="tex">G</span> dB; far from <span class="tex">f_0</span> it returns to 1. The mids knob below is this filter at <span class="tex">f_0 = 750</span> Hz with <span class="tex">Q = 0.8</span>. The cabinet is six biquads in a row: a high-pass at 75 Hz, a bump at 110 Hz, a dip at 450 Hz, a presence peak at 2.5 kHz and two low-passes at 5.5 kHz. Filters in a row multiply, so the cabinet's curve is the product of all six:</p>
+    <span class="texd">H_{\text{cab}}(f) = \prod_{i=1}^{6} H_i(f)</span>
+  </details>
 </section>
 
 <figure class="inst" id="w-rig">
@@ -179,6 +232,17 @@
 <section class="col">
   <h2>What to take away</h2>
   <p>The Fourier transform splits any sound into pure waves. Distortion adds harmonics, power chords keep them in the family, and every tone knob and speaker cabinet reshapes the spectrum. Your amp has been doing Fourier all along.</p>
+  <p>In symbols: an odd squash curve keeps only odd harmonics, a biased one adds even ones, two notes through it make tones at <span class="tex">m f_1 + n f_2</span>, a 3:2 fifth keeps them all on one family, and every tone stage multiplies the spectrum by its <span class="tex">H(f)</span>.</p>
+</section>
+
+<section class="col">
+  <h2>Sources</h2>
+  <ol class="sources">
+    <li>Pakarinen, J. &amp; Yeh, D. T. (2009). A review of digital techniques for modeling vacuum-tube guitar amplifiers. <em>Computer Music Journal</em> 33(2), 85–100. <a href="https://doi.org/10.1162/comj.2009.33.2.85">doi:10.1162/comj.2009.33.2.85</a></li>
+    <li>Herbst, J.-P. (2019). Distortion and rock guitar harmony: the influence of distortion level and structural complexity on acoustic features and perceived pleasantness of guitar chords. <em>Music Perception</em> 36(4), 335–352. <a href="https://doi.org/10.1525/mp.2019.36.4.335">doi:10.1525/mp.2019.36.4.335</a></li>
+    <li>Bristow-Johnson, R. (2021). Audio EQ Cookbook, ed. R. Toy. W3C Working Group Note. <a href="https://www.w3.org/TR/audio-eq-cookbook/">w3.org/TR/audio-eq-cookbook</a></li>
+    <li>Cooley, J. W. &amp; Tukey, J. W. (1965). An algorithm for the machine calculation of complex Fourier series. <em>Mathematics of Computation</em> 19, 297–301. <a href="https://doi.org/10.1090/S0025-5718-1965-0178586-1">doi:10.1090/S0025-5718-1965-0178586-1</a></li>
+  </ol>
 </section>
 </main>
 
@@ -189,6 +253,8 @@
 </footer>
 
 <script src="../shared/mim.js"></script>
+<script defer src="../shared/katex/katex.min.js"
+  onload="document.querySelectorAll('.tex,.texd').forEach(function(el){try{katex.render(el.textContent,el,{displayMode:el.classList.contains('texd'),throwOnError:false});}catch(e){}})"></script>
 <script src="assets/audio.js"></script>
 <script src="assets/slice.js"></script>
 <script>

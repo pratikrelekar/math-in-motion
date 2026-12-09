@@ -12,7 +12,18 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-600.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
 <link rel="stylesheet" href="../shared/mim.css">
+<style>
+  /* equations: typeset by KaTeX when it loads; the TeX source stays readable if it doesn't */
+  .tex, .texd { font-family: var(--serif); }
+  .texd { display: block; text-align: center; margin: 1.3rem 0; overflow-x: auto; overflow-y: hidden; font-size: 1.12rem; padding: 0.2rem 0; }
+  .derive { background: var(--paper-2); border-radius: var(--radius); padding: 0.4rem 1.1rem 0.6rem; margin: 1.4rem 0; }
+  .derive summary { cursor: pointer; font: 600 0.95rem/1.4 var(--sans); padding: 0.55rem 0; }
+  .derive[open] summary { margin-bottom: 0.2rem; }
+  .sources { font: 400 0.92rem/1.6 var(--sans); color: var(--ink-2); }
+  .sources li { margin-bottom: 0.35rem; }
+</style>
 </head>
 <body>
 
@@ -41,6 +52,9 @@
 <section class="col">
   <h2>Sound is a wave of air pressure</h2>
   <p>A speaker cone pushes and pulls on the air in front of it, squeezing the air molecules together and then letting them spread out. Plot the pressure along the way and you get a wave. How fast it wiggles is the <em>frequency</em>, measured in hertz (wiggles per second), and we hear it as pitch. How big the wiggle is, the <em>amplitude</em>, we hear as loudness.</p>
+  <p>In symbols, a pure tone is</p>
+  <span class="texd">s(t) = A \sin(2\pi f t + \varphi)</span>
+  <p>with amplitude <span class="tex">A</span>, frequency <span class="tex">f</span> in hertz, and a phase <span class="tex">\varphi</span> that says where in its cycle the wave starts. The <span class="tex">2\pi</span> is there because one full cycle is <span class="tex">2\pi</span> radians, and <span class="tex">f</span> cycles a second means <span class="tex">2\pi f</span> radians a second.</p>
 </section>
 
 <figure class="inst" id="w-wave">
@@ -63,6 +77,8 @@
 <section class="col">
   <h2>A chord is waves added together</h2>
   <p>Play C, E and G at the same moment and the air doesn't carry three separate waves. At every instant their heights simply add up, and a microphone records just that one squiggle. Turn the notes on and off and watch the squiggle change.</p>
+  <span class="texd">s(t) = \sum_{k} A_k \sin(2\pi f_k t + \varphi_k)</span>
+  <p>Fourier's claim, made in 1807 and proved properly later, is far stronger: <em>any</em> reasonable signal can be written as a sum like this, if you allow enough terms. The question is how to find the <span class="tex">A_k</span> and <span class="tex">f_k</span> when all you have is the squiggle.</p>
 </section>
 
 <figure class="inst" id="w-chord">
@@ -89,6 +105,14 @@
   <h2>The trick: multiply, then average</h2>
   <p>How do we get the notes back out of the squiggle? Test it against one pure <em>test wave</em> at a time. Multiply the two together, point by point, and take the average.</p>
   <p>If the test wave doesn't match anything in the sound, the products are positive as often as negative, and the average is about zero. If it matches a note, the two rise and fall together, the products stay positive, and the average jumps. Write that average down as a <em>match score</em> for every frequency, and the spikes tell you which notes are inside, and how loud each one is.</p>
+  <details class="derive">
+    <summary>Why the average picks out one note</summary>
+    <p>Multiply one note of the chord by a test wave and use the product-to-sum identity:</p>
+    <span class="texd">\sin(2\pi f_k t)\,\sin(2\pi f t) = \tfrac{1}{2}\cos\big(2\pi (f - f_k) t\big) - \tfrac{1}{2}\cos\big(2\pi (f + f_k) t\big)</span>
+    <p>Averaged over a stretch of <span class="tex">T</span> seconds, a cosine that keeps oscillating averages out to nearly zero; only a cosine of frequency zero, which is the constant 1, survives. So</p>
+    <span class="texd">\frac{1}{T}\int_0^T \sin(2\pi f_k t)\,\sin(2\pi f t)\,dt \;\approx\; \begin{cases} \tfrac12 & f = f_k \\ 0 & f \neq f_k \end{cases}</span>
+    <p>and the match score at <span class="tex">f = f_k</span> is <span class="tex">A_k/2</span>: it measures that note's loudness and ignores every other note. How close to zero is "nearly"? The first term averages to <span class="tex">\tfrac12 \sin(2\pi\,\Delta f\,T) / (2\pi\,\Delta f\,T)</span> with <span class="tex">\Delta f = f - f_k</span>, which is small only once <span class="tex">\Delta f\,T</span> is well above 1. Hold on to that: it comes back below as the price of sharp pitch.</p>
+  </details>
 </section>
 
 <figure class="inst" id="w-detect">
@@ -120,8 +144,18 @@
 
 <section class="col">
   <p>Written as maths, this multiply-then-average recipe is the Fourier transform:</p>
-  <p class="formula"><span class="math">ŝ(f) = ∫ s(t) e<sup>−2πift</sup> dt</span></p>
-  <p>Here <span class="math">s(t)</span> is the sound, the <span class="math">e<sup>−2πift</sup></span> part is the test wave, and the integral is the "add it all up" step. One detail is worth seeing for yourself: why the test wave is written with <span class="math">e</span> and <span class="math">i</span> instead of a plain cosine.</p>
+  <span class="texd">\hat{s}(f) = \int_{-\infty}^{\infty} s(t)\, e^{-2\pi i f t}\, dt</span>
+  <p>Here <span class="tex">s(t)</span> is the sound, <span class="tex">e^{-2\pi i f t}</span> is the test wave, and the integral is the "add it all up" step. One detail is worth seeing for yourself: why the test wave is written with <span class="tex">e</span> and <span class="tex">i</span> instead of a plain cosine.</p>
+  <details class="derive">
+    <summary>Euler's formula: one symbol for two test waves</summary>
+    <p>Euler's formula packs a cosine and a sine into one complex number:</p>
+    <span class="texd">e^{-i\theta} = \cos\theta - i\,\sin\theta</span>
+    <p>So the transform runs two tests at once. Its real part is the cosine test and its imaginary part is the sine test:</p>
+    <span class="texd">\hat{s}(f) = \underbrace{\int s(t)\cos(2\pi f t)\,dt}_{C(f)} \; - \; i\,\underbrace{\int s(t)\sin(2\pi f t)\,dt}_{S(f)}, \qquad |\hat{s}(f)| = \sqrt{C(f)^2 + S(f)^2}</span>
+    <p>A note that peaks out of step with the cosine scores low on <span class="tex">C</span> but high on <span class="tex">S</span>, and the size <span class="tex">|\hat{s}(f)|</span> doesn't care which. In one line: delaying a sound by <span class="tex">\tau</span> seconds only multiplies its transform by a number of size one,</p>
+    <span class="texd">s(t - \tau) \;\longmapsto\; e^{-2\pi i f \tau}\,\hat{s}(f), \qquad \left|e^{-2\pi i f \tau}\right| = 1</span>
+    <p>so the spectrum's heights don't move. That is the slider below, proved.</p>
+  </details>
 </section>
 
 <figure class="inst" id="w-shift">
@@ -138,9 +172,67 @@
 </figure>
 
 <section class="col">
+  <h2>From an integral to a computer</h2>
+  <p>A computer never sees <span class="tex">s(t)</span> itself. It sees <em>samples</em>, <span class="tex">x_n = s(n / f_s)</span>, taken <span class="tex">f_s</span> times a second: 44,100 times for a CD. The integral becomes a sum over <span class="tex">N</span> samples, the <em>discrete Fourier transform</em>:</p>
+  <span class="texd">X_k = \sum_{n=0}^{N-1} x_n\, e^{-2\pi i k n / N}, \qquad k = 0, 1, \dots, N-1</span>
+  <p>Bin <span class="tex">k</span> is the test wave that fits exactly <span class="tex">k</span> cycles into the clip, which is the frequency <span class="tex">f_k = k\,f_s / N</span>. The bins are <span class="tex">f_s / N = 1/T</span> apart, where <span class="tex">T = N/f_s</span> is the clip's length in seconds.</p>
+  <p>Sampling raises an obvious worry: what happens between the samples? Shannon's sampling theorem answers it. If a sound contains no frequencies above <span class="tex">W</span>, samples taken <span class="tex">1/(2W)</span> seconds apart pin it down completely, and the sound can be rebuilt by adding one smooth <span class="tex">\operatorname{sinc}</span> pulse per sample:</p>
+  <span class="texd">s(t) = \sum_{n} x_n \operatorname{sinc}(f_s t - n), \qquad \operatorname{sinc}(u) = \frac{\sin \pi u}{\pi u}, \qquad f_s \ge 2W</span>
+  <p>Human hearing tops out near 20 kHz, so 44.1 kHz leaves a little room to spare. Break the rule and a high tone doesn't vanish; it shows up disguised as a lower one. That is <em>aliasing</em>, and you can hear it below.</p>
+  <details class="derive">
+    <summary>Why a tone above f_s/2 comes back as a lower one</summary>
+    <p>Sample a cosine of frequency <span class="tex">f_s - f</span>. Because <span class="tex">\cos(2\pi n - \theta) = \cos\theta</span> for every whole number <span class="tex">n</span>,</p>
+    <span class="texd">\cos\!\left(2\pi \frac{(f_s - f)\,n}{f_s}\right) = \cos\!\left(2\pi n - 2\pi \frac{f n}{f_s}\right) = \cos\!\left(2\pi \frac{f n}{f_s}\right)</span>
+    <p>The two tones give identical samples, so nothing downstream can tell them apart. In general a tone at <span class="tex">f</span> is heard at <span class="tex">\lvert f - m f_s \rvert</span> for the whole number <span class="tex">m</span> that brings it into <span class="tex">[0, f_s/2]</span>. Studios prevent it by filtering out everything above <span class="tex">f_s/2</span> before sampling.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-alias">
+  <div class="scope">
+    <p class="plot-label"><b>The tone</b> (grey), <b>its samples</b> (dots), and the lowest wave through those samples (yellow): 2 milliseconds</p>
+    <canvas id="al-wave" style="height:190px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="al-f">Tone</label><output for="al-f"></output></div>
+      <input type="range" id="al-f" min="1" max="200" value="10"></div>
+    <div class="ctl"><div class="ctl-head"><label for="al-fs">Sample rate</label><output for="al-fs"></output></div>
+      <input type="range" id="al-fs" min="3" max="48" value="8"></div>
+    <p class="readout">Heard as <strong id="al-heard" class="num">1000 Hz</strong> <span id="al-note"></span></p>
+    <button class="btn" id="al-play"><span class="ico"></span><span class="lbl">Play the samples</span></button>
+  </div>
+  <figcaption>Set the sample rate to 8 kHz and slide the tone past 4 kHz: what you hear turns round and falls, though the tone keeps rising. The sound is built from the samples at the rate you chose, so this is real aliasing.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>The fast Fourier transform</h2>
+  <p>Computed straight from the formula, each of the <span class="tex">N</span> bins needs <span class="tex">N</span> multiplications, <span class="tex">N^2</span> in all. For a 4,096-sample clip that is about 16.8 million. Cooley and Tukey's 1965 paper showed how to get the same numbers with roughly <span class="tex">N \log_2 N</span>, about 49,000 here: some 340 times less work. It is why the spectra on this page can update live.</p>
+  <details class="derive">
+    <summary>The trick: split into even and odd samples</summary>
+    <p>Write <span class="tex">W = e^{-2\pi i / N}</span> and split the sum into even samples <span class="tex">x_{2m}</span> and odd samples <span class="tex">x_{2m+1}</span>. Each half is itself a transform of length <span class="tex">N/2</span>; call them <span class="tex">E_k</span> and <span class="tex">O_k</span>:</p>
+    <span class="texd">X_k = \sum_{m} x_{2m}\, W^{2mk} + W^{k} \sum_{m} x_{2m+1}\, W^{2mk} = E_k + W^{k} O_k</span>
+    <p>And since <span class="tex">W^{N/2} = -1</span>, the second half of the answers comes from the same two pieces for free:</p>
+    <span class="texd">X_{k + N/2} = E_k - W^{k} O_k</span>
+    <p>So a transform of length <span class="tex">N</span> costs two of length <span class="tex">N/2</span> plus about <span class="tex">N</span> steps to combine them. Repeat until the pieces have length 1:</p>
+    <span class="texd">C(N) = 2\,C(N/2) + N \;\Longrightarrow\; C(N) = N \log_2 N</span>
+  </details>
+  <h2>Sharp pitch costs time</h2>
+  <p>The derivation in the "multiply, then average" section left a warning: the score only rejects a test wave <span class="tex">\Delta f</span> away from a note once the clip is long enough that <span class="tex">\Delta f\,T</span> is well above 1. The bin spacing <span class="tex">1/T</span> says the same thing. To tell two notes apart, you need to listen for roughly the inverse of their frequency gap. The low E (82.4 Hz) and the F above it (87.3 Hz) are 4.9 Hz apart, so even a perfect algorithm needs about a fifth of a second of sound. The general form is an uncertainty principle: for a signal whose energy is spread over time with standard deviation <span class="tex">\sigma_t</span> and over frequency with standard deviation <span class="tex">\sigma_f</span>,</p>
+  <span class="texd">\sigma_t\, \sigma_f \ge \frac{1}{4\pi}</span>
+  <p>with equality only for a bell-shaped (Gaussian) burst. A short click has no definite pitch, and a pure pitch can't be short.</p>
+</section>
+
+<section class="col">
   <h2>Use it: clean up a recording</h2>
   <p>Here is one sung note, a neat repeating shape, plus two problems every recording engineer knows: a 50 Hz hum from the mains electricity, which makes the whole wave roll up and down, and hiss from the electronics, the fuzz. In time they are hopelessly tangled. In the spectrum, each sits in its own place.</p>
   <p>So we draw an EQ curve over the spectrum: cut below the note to remove the hum, cut above it to remove the hiss, and transform back. Press play and move the sliders while you listen.</p>
+  <p>In symbols, an EQ multiplies the spectrum by a curve <span class="tex">H(f)</span>, and the cleaned sound is the inverse transform of the product:</p>
+  <span class="texd">\hat{y}(f) = H(f)\,\hat{s}(f) \quad\Longleftrightarrow\quad y(t) = (h * s)(t) = \int h(\tau)\, s(t - \tau)\, d\tau</span>
+  <details class="derive">
+    <summary>Why multiplying spectra is the same as convolving sounds</summary>
+    <p>The right-hand side is a <em>convolution</em>: the output is a sum of delayed copies of the input, the copy delayed by <span class="tex">\tau</span> weighted by <span class="tex">h(\tau)</span>. Transform it, and each delayed copy picks up the factor <span class="tex">e^{-2\pi i f \tau}</span> from the shift rule above:</p>
+    <span class="texd">\hat{y}(f) = \int h(\tau)\, e^{-2\pi i f \tau}\, \hat{s}(f)\, d\tau = \hat{s}(f) \int h(\tau)\, e^{-2\pi i f \tau}\, d\tau = \hat{h}(f)\,\hat{s}(f)</span>
+    <p>So the EQ curve <span class="tex">H</span> is the transform of a filter's <em>impulse response</em> <span class="tex">h</span>, what it outputs when fed a single click. This one identity runs the next lesson's amp and speaker-cabinet models.</p>
+  </details>
 </section>
 
 <figure class="inst" id="w-eq">
@@ -166,6 +258,9 @@
 <section class="col">
   <h2>Use it: shrink a music file</h2>
   <p>A sound file stores over 44,000 numbers for every second of sound. But in the spectrum, most of the bars are tiny: they barely change what you hear. Keep only the big ones and you can describe almost the same sound with far fewer numbers. Push it too far, though, and you can hear the difference.</p>
+  <p>How much do you lose? Parseval's theorem says a sound's power is the same whether you add it up over time or over frequency. For a sum of cosines, the average power is</p>
+  <span class="texd">\overline{s(t)^2} = \sum_k \frac{A_k^2}{2}</span>
+  <p>so dropping a bar removes exactly <span class="tex">A_k^2/2</span> of power, and the error you add has exactly the power of the bars you threw away. Small bars cost almost nothing, which is the whole idea. The readout below tracks it.</p>
 </section>
 
 <figure class="inst" id="w-comp">
@@ -179,6 +274,7 @@
     <div class="ctl"><div class="ctl-head"><label for="c-th">Keep bars taller than</label><output for="c-th"></output></div>
       <input type="range" id="c-th" min="0" max="350" value="0"></div>
     <p class="readout">Numbers stored: <strong id="c-kept" class="num">87</strong> of 87</p>
+    <p class="readout">Power kept: <strong id="c-pow" class="num">100%</strong></p>
     <div class="btns">
       <button class="btn" id="c-play"><span class="ico"></span><span class="lbl">Play kept bars</span></button>
       <button class="btn ghost" id="c-orig"><span class="ico"></span><span class="lbl">Play original</span></button>
@@ -190,6 +286,15 @@
 <section class="col">
   <h2>What to take away</h2>
   <p>Any sound is a sum of pure waves. The Fourier transform un-mixes them by testing each frequency: multiply, then average. And once a sound is split into frequencies, fixing it, shaping it or shrinking it is as easy as moving a slider.</p>
+  <p>In symbols: a sound is <span class="tex">\sum_k A_k \sin(2\pi f_k t + \varphi_k)</span>, the transform <span class="tex">\hat{s}(f) = \int s(t) e^{-2\pi i f t}\,dt</span> finds the pieces, samples at <span class="tex">f_s \ge 2W</span> lose nothing, the FFT does it in <span class="tex">N \log_2 N</span> steps, and filtering is just <span class="tex">H(f)\,\hat{s}(f)</span>.</p>
+</section>
+
+<section class="col">
+  <h2>Sources</h2>
+  <ol class="sources">
+    <li>Cooley, J. W. &amp; Tukey, J. W. (1965). An algorithm for the machine calculation of complex Fourier series. <em>Mathematics of Computation</em> 19, 297–301. <a href="https://doi.org/10.1090/S0025-5718-1965-0178586-1">doi:10.1090/S0025-5718-1965-0178586-1</a></li>
+    <li>Shannon, C. E. (1949). Communication in the presence of noise. <em>Proceedings of the IRE</em> 37, 10–21. The sampling theorem is its Theorem 1. <a href="https://doi.org/10.1109/JRPROC.1949.232969">doi:10.1109/JRPROC.1949.232969</a></li>
+  </ol>
 </section>
 </main>
 
@@ -199,6 +304,8 @@
 </footer>
 
 <script src="../shared/mim.js"></script>
+<script defer src="../shared/katex/katex.min.js"
+  onload="document.querySelectorAll('.tex,.texd').forEach(function(el){try{katex.render(el.textContent,el,{displayMode:el.classList.contains('texd'),throwOnError:false});}catch(e){}})"></script>
 <script>
 const REPO_URL = "https://github.com/pratikrelekar/math-in-motion";   // edit if your repo lives elsewhere
 document.getElementById("repo-link").href = REPO_URL;
@@ -448,13 +555,39 @@ document.getElementById("repo-link").href = REPO_URL;
   })();
 
   // ------------------------------------------------------------ compression
+  (function aliasWidget() {
+    const F = slider("al-f", { map: (v) => v * 100, fmt: (v) => (v >= 1000 ? (v / 1000).toFixed(1) + " kHz" : v + " Hz"), onInput: draw });
+    const FS = slider("al-fs", { map: (v) => v * 1000, fmt: (v) => (v / 1000).toFixed(0) + " kHz", onInput: draw });
+    const p = new Plot(document.getElementById("al-wave"), { x: [0, 2], y: [-1.25, 1.25], pad: { l: 6, r: 6, t: 8, b: 8 } });
+    const ms = linspace(0, 2, 1400);
+    const heard = () => { const f = F.value, fs = FS.value; const m = Math.round(f / fs); return Math.abs(f - m * fs); };
+    function draw() {
+      const f = F.value, fs = FS.value, fa = heard();
+      // the lowest-frequency wave through the samples has frequency fa and the same phase sign as the samples
+      const sign = Math.round(f / fs) * fs > f ? -1 : 1;
+      p.clear().axes({ yAxis: false });
+      p.line(ms, ms.map((t) => Math.sin(TAU * f * t / 1000)), C.scopeDim, 1.2, 0.7);
+      p.line(ms, ms.map((t) => sign * Math.sin(TAU * fa * t / 1000)), C.signal, 2.2);
+      for (let n = 0; n / fs * 1000 <= 2; n++) { const t = n / fs * 1000; p.dot(t, Math.sin(TAU * f * n / fs), 3.2, C.probe); }
+      document.getElementById("al-heard").textContent = fa >= 1000 ? (fa / 1000).toFixed(2) + " kHz" : Math.round(fa) + " Hz";
+      document.getElementById("al-note").textContent = f > fs / 2 ? `(the tone is above f_s/2 = ${(fs / 2000).toFixed(1)} kHz, so it aliases)` : "(below f_s/2: no aliasing)";
+    }
+    playButton(document.getElementById("al-play"), () => {
+      const a = audio(), fs = FS.value, f = F.value, n = Math.round(fs * 1.5);
+      const buf = a.createBuffer(1, n, fs), d = buf.getChannelData(0);   // a buffer AT the chosen rate: the browser resamples it properly
+      for (let i = 0; i < n; i++) d[i] = 0.15 * Math.sin(TAU * f * i / fs) * Math.min(1, i / (0.02 * fs), (n - i) / (0.05 * fs));
+      const s = a.createBufferSource(); s.buffer = buf; s.connect(out()); s.start(); return () => s.stop();
+    }, { autoStopAfter: 1.6 });
+    draw(); onResize(draw);
+  })();
+
   (function compWidget() {
     const r = rng(11), comps = [];
     for (let k = 1; k <= 12; k++) comps.push([200 * k, (1 / Math.pow(k, 0.9)) * (0.8 + 0.2 * r()), r() * TAU]);
     const grid = []; for (let f = 50; f <= 5000; f += 50) if (f % 200) grid.push(f);
     for (const f of grid) comps.push([f, Math.min(0.045, -0.012 * Math.log(1 - r()) + 0.004), r() * TAU]);
     const total = comps.length;
-    document.querySelectorAll("#w-comp .readout").forEach((el) => (el.lastChild.textContent = ` of ${total}`));
+    document.getElementById("c-kept").parentElement.lastChild.textContent = ` of ${total}`;
     const TH = slider("c-th", { map: (v) => v / 1000, fmt: (v) => v.toFixed(2), onInput: draw });
     const keptEl = document.getElementById("c-kept");
     const pw = new Plot(document.getElementById("c-wave"), { x: [0, 20], y: [-3.6, 3.6], pad: { l: 4, r: 4, t: 4, b: 4 } });
@@ -470,6 +603,8 @@ document.getElementById("repo-link").href = REPO_URL;
       ps.bars(comps.map((c) => c[0]), comps.map((c) => Math.max(c[1], 0.012)), comps.map((c) => (c[1] >= TH.value ? C.signal : C.scopeDim)), 4);
       if (TH.value > 0) ps.hline(TH.value, C.pos, [6, 4], 1.8);
       keptEl.textContent = k.length;
+      const pw2 = (cs) => cs.reduce((s, c) => s + c[1] * c[1] / 2, 0);     // Parseval: power of a sum of cosines
+      document.getElementById("c-pow").textContent = (100 * pw2(k) / pw2(comps)).toFixed(1) + "%";
     }
     draw(); onResize(draw);
     function render(cs) {
