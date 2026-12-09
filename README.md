@@ -1,8 +1,7 @@
 # Math in Motion
 
 The hidden maths behind everyday technology, animated. Each lesson is a narrated
-video made with 3Blue1Brown's [ManimGL](https://github.com/3b1b/manim) plus an
-interactive page, in the spirit of [MLU-Explain](https://mlu-explain.github.io),
+video made with 3Blue1Brown's [ManimGL](https://github.com/3b1b/manim) and interactive visuals
 where readers can hear and play with the idea themselves.
 
 ![Lesson 1: the frequency detector](web/fourier/assets/poster.jpg)
@@ -191,15 +190,7 @@ interactive figures below, plus a hub page linking them. `tools/build_site.py` t
 them into `docs/`, which GitHub Pages serves (Settings → Pages → Deploy from a branch →
 `main`, `/docs`).
 
-## ManimGL 1.7 gotchas (already handled here)
 
-* `Text(..., color=X)` and `Dot(..., color=X)` ignore the colour. Use `.set_color(X)`
-  (the `txt()` and `dot()` helpers do this).
-* Without `-w`, `manimgl` opens a preview window and waits for you after the scene. Use `-w` (or `render.py`) for batch renders.
-* On Python 3.13, install `audioop-lts` or sound mixing fails on import.
-* Build busy curves from numpy arrays with `curve_from_samples` (vectorised `axes.c2p`)
-  instead of `axes.get_graph`, and update bars in place (`Bars.set_data`) instead of
-  recreating them every frame.
 
 ## Credits and licence
 
