@@ -14,6 +14,7 @@ web/
   fourier/index.html  Lesson 1 (videos/lesson-1-fourier.mp4 goes in fourier/videos/)
   metal/index.html    Lesson 2 (videos/lesson-2-metal.mp4 goes in metal/videos/)
   harmony/index.html  Lesson 3 (videos/lesson-3-harmony.mp4 goes in harmony/videos/); equations typeset with KaTeX
+  mood/index.html     Lesson 4 (videos/lesson-4-mood.mp4 goes in mood/videos/); reuses metal/assets/audio.js
   shared/katex/       KaTeX 0.16 (MIT licence), kept locally so equations render offline
   metal/assets/       audio + data exported from Python (tools/export_web_assets.py)
 ```

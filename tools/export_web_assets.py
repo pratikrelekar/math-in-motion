@@ -26,7 +26,8 @@ from common import amps, guitar as g  # noqa: E402
 from common.audio import write_wav  # noqa: E402
 
 WEB = ROOT / "web"
-POSTER_T_HARMONY = 150        # seconds into Lesson 3: the dissonance curve with its labelled dips
+POSTER_T_HARMONY = 150        # seconds into Lesson 3: the roughness curves
+POSTER_T_MOOD = 109           # seconds into Lesson 4: the autocorrelation finding the tempo
 
 
 def mp3_b64(samples, stereo=False):
@@ -61,7 +62,8 @@ def main():
 
     for lesson, video, t in (("fourier", "fourier_sound/high/fourier_sound_full.mp4", 128),
                              ("metal", "maths_of_metal/high/maths_of_metal_full.mp4", 118),
-                             ("harmony", "why_notes_clash/high/why_notes_clash_full.mp4", POSTER_T_HARMONY)):
+                             ("harmony", "why_notes_clash/high/why_notes_clash_full.mp4", POSTER_T_HARMONY),
+                             ("mood", "what_music_does/high/what_music_does_full.mp4", POSTER_T_MOOD)):
         src = ROOT / "media" / video
         if src.exists():
             dst = WEB / lesson / "assets" / "poster.jpg"

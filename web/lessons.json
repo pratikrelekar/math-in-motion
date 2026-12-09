@@ -45,9 +45,18 @@
           "includes": "5-minute video · hear beats and roughness live · build the dissonance curve partial by partial · derivations of every equation",
           "video_file": "lesson-3-harmony.mp4",
           "video_source": "media/why_notes_clash/high/why_notes_clash_full.mp4"
+        },
+        {
+          "slug": "mood",
+          "number": 4,
+          "title": "What Music Does to Us",
+          "summary": "Brightness, tempo and bass as numbers you can compute, what dopamine has to do with chills, and why 432 Hz, 'healing' frequencies and brainwave-tuning beats don't hold up.",
+          "includes": "6-minute video · live spectral centroid · find a tempo by autocorrelation · binaural-beats and 432 vs 440 Hz listening tests",
+          "video_file": "lesson-4-mood.mp4",
+          "video_source": "media/what_music_does/high/what_music_does_full.mp4"
         }
       ]
     }
   ],
-  "coming_next": "More concepts and the real things they power. New topics appear here as they are finished."
+  "coming_next": "Next topic: topology and geometry, from GPS and curved spacetime to finding the shape of data."
 }

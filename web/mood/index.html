@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Music Does to Us · Math in Motion</title>
+<meta name="description" content="Brightness, tempo, bass, the brain, and the myths: what can be measured about music's effect on us, and which popular claims fail. A video and hands-on interactive explainer.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-600.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/mim.css">
+<style>
+  .tex, .texd { font-family: var(--serif); }
+  .texd { display: block; text-align: center; margin: 1.3rem 0; overflow-x: auto; overflow-y: hidden; font-size: 1.12rem; padding: 0.2rem 0; }
+  .derive { background: var(--paper-2); border-radius: var(--radius); padding: 0.4rem 1.1rem 0.6rem; margin: 1.4rem 0; }
+  .derive summary { cursor: pointer; font: 600 0.95rem/1.4 var(--sans); padding: 0.55rem 0; }
+  .sources { font: 400 0.92rem/1.6 var(--sans); color: var(--ink-2); }
+  .sources li { margin-bottom: 0.35rem; }
+  .verdict { font: 600 0.8rem/1 var(--sans); padding: 0.3rem 0.55rem; border-radius: 999px; display: inline-block; margin-right: 0.4rem; vertical-align: 0.1em; }
+  .verdict.no { background: #FBE2DF; color: #8E2A1F; }
+  .verdict.mixed { background: #F5EDCF; color: #6B5310; }
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Lesson navigation">
+  <a href="../index.html">Math in Motion</a>
+  <a href="../harmony/index.html">Previous lesson: Why Some Notes Clash</a>
+</nav>
+
+<header class="hero">
+  <div class="wide">
+    <h1>What Music<br>Does to Us</h1>
+    <p class="dek">Brightness, tempo and bass can be measured. Here is what each one does, what the brain adds, and which popular claims don't survive the evidence.</p>
+    <canvas class="hero-wave" id="hero" aria-label="A spectrum whose balance point slides as the bars change. Move the pointer to brighten or darken the sound."></canvas>
+    <p class="hero-hint">Move across the bars. Further right, the upper partials grow stronger and the balance point, the sound's brightness, slides up.</p>
+  </div>
+</header>
+
+<figure class="video">
+  <video controls preload="metadata" playsinline poster="assets/poster.jpg">
+    <source src="videos/lesson-4-mood.mp4" type="video/mp4">
+  </video>
+  <figcaption>The video version. Below, the same ideas with their maths and instruments you can play. Headphones help, and are needed for the binaural-beats demo.</figcaption>
+</figure>
+
+<main>
+<section class="col">
+  <h2>Three things you can measure</h2>
+  <p><a href="../harmony/index.html">Lesson 3</a> explained why some note combinations sound smooth and others tense. But music also feels energetic or calm, light or heavy. Three properties of the sound itself do a lot of that work, and each one is a single number you can compute: <em>brightness</em> (where the energy sits in the spectrum), <em>tempo</em> (how often the beat comes round) and <em>bass</em> (how much energy sits very low). After those come the listener's brain, and a set of popular claims that fail when you check them.</p>
+</section>
+
+<section class="col">
+  <h2>1. Brightness: the spectrum's balance point</h2>
+  <p>Imagine the spectrum's bars standing on a beam. The point where the beam would balance is the <em>spectral centroid</em>, a weighted average of frequency with each frequency weighted by how strong it is:</p>
+  <span class="texd">c = \frac{\sum_k f_k\,|X_k|}{\sum_k |X_k|}</span>
+  <p>Here <span class="tex">f_k</span> are the frequencies and <span class="tex">|X_k|</span> their strengths, the bars of the Fourier transform from <a href="../fourier/index.html">Lesson 1</a>. A sound whose energy sits in its lowest partials has a low centroid and sounds dull or warm. Strengthen the upper partials and the centroid climbs: the sound gets bright, buzzy, sharp.</p>
+</section>
+
+<figure class="inst" id="w-bright">
+  <div class="scope">
+    <p class="plot-label"><b>Partials of A (220 Hz)</b>, with the balance point (the spectral centroid) marked</p>
+    <canvas id="br-spec" class="tall" style="height:240px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="br-k">Upper partials</label><output for="br-k"></output></div>
+      <input type="range" id="br-k" min="20" max="98" value="45"></div>
+    <div class="ctl"><div class="ctl-head"><label for="br-n">Number of partials</label><output for="br-n"></output></div>
+      <input type="range" id="br-n" min="1" max="14" value="8"></div>
+    <button class="btn" id="br-play"><span class="ico"></span><span class="lbl">Play</span></button>
+    <p class="readout">Centroid <strong id="br-c" class="num">397</strong> Hz</p>
+  </div>
+  <figcaption>Press play and drag "upper partials": the pitch stays the same, only the brightness changes. With one partial the centroid is just the note itself.</figcaption>
+</figure>
+
+<section class="col">
+  <p>Distortion is a brightness machine. <a href="../metal/index.html">Lesson 2</a> showed that clipping a wave adds harmonics, and harmonics are high frequencies, so a distorted guitar's centroid sits far above a clean one's. Play both and watch the live centroid.</p>
+</section>
+
+<figure class="inst" id="w-e5">
+  <div class="scope">
+    <p class="plot-label"><b>Live spectrum</b> of Lesson 2's E5 power chord (Hz), with its centroid (dashed)</p>
+    <canvas id="e5-spec" style="height:200px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="btns">
+      <button class="btn" id="e5-clean"><span class="ico"></span><span class="lbl">Clean E5</span></button>
+      <button class="btn" id="e5-amp"><span class="ico"></span><span class="lbl">ENGL-style E5</span></button>
+    </div>
+    <p class="readout">Centroid right now <strong id="e5-c" class="num">–</strong></p>
+  </div>
+  <figcaption>The centroid moves as the chord rings and its upper partials fade. Averaged over the first second and a half, distortion lifts it from about 1,700 Hz to about 2,800 Hz.</figcaption>
+</figure>
+
+<section class="col">
+  <p><b>Does brightness change how music feels?</b> In one study, listeners rated 110 isolated instrument sounds. The more high-frequency energy a sound had, the more energetic and the less pleasant they rated it; a handful of acoustic features explained more than half of the variation in ratings. But when the researchers filtered sounds to brighten them directly, the predicted change in ratings didn't appear. Brightness travels with other cues, such as which instrument is playing, so it is best treated as a <em>predictor</em> of perceived energy rather than a proven cause.</p>
+</section>
+
+<section class="col">
+  <h2>2. Tempo: a rhythm is a frequency</h2>
+  <p>Tempo is counted in beats per minute, but it is just a slow frequency:</p>
+  <span class="texd">f_{\text{beat}} = \frac{\text{bpm}}{60}, \qquad 120\ \text{bpm} = 2\ \text{beats per second} = 2\ \text{Hz}</span>
+  <p>How does a music app find the tempo of a song? First it marks the moments when something hits, building an <em>onset envelope</em> <span class="tex">o(t)</span>: a curve that spikes at every drum hit or new note. Then it slides a copy of that curve along itself and scores how well the two line up at each shift <span class="tex">\tau</span>. That score is the <em>autocorrelation</em>:</p>
+  <span class="texd">R(\tau) = \sum_t o(t)\, o(t + \tau)</span>
+  <p>When the copy is shifted by exactly one beat, kick lands on snare and hit lands on hit, so <span class="tex">R</span> has a peak. The shift of the strongest peak, <span class="tex">\tau^*</span>, gives the tempo:</p>
+  <span class="texd">\text{bpm} = \frac{60}{\tau^*}</span>
+  <details class="derive">
+    <summary>Why the peak sits at the beat, and why apps sometimes get half or double the tempo</summary>
+    <p>If the rhythm repeats every <span class="tex">P</span> seconds, then <span class="tex">o(t + P) = o(t)</span>, so <span class="tex">R(P) = \sum_t o(t)^2 = R(0)</span>, the largest value <span class="tex">R</span> can take. The same is true at <span class="tex">2P, 3P, \dots</span>: a pattern that repeats every beat also repeats every two beats. Faster subdivisions, such as hi-hats on every half-beat, add smaller peaks at <span class="tex">P/2</span>. So the autocorrelation offers several candidates, and a tempo tracker has to choose. Choosing the peak at <span class="tex">2P</span> halves the tempo; choosing <span class="tex">P/2</span> doubles it. That is the classic "half-time / double-time" error, and why most apps limit their answer to a plausible range such as 40 to 200 bpm.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-tempo">
+  <div class="scope">
+    <p class="plot-label"><b>Onset envelope</b>: kick, snare and hi-hat hits over 4 seconds</p>
+    <canvas id="t-onset" style="height:110px"></canvas>
+    <p class="plot-label"><b>Autocorrelation R(τ)</b> by shift τ, with the chosen peak</p>
+    <canvas id="t-ac" style="height:170px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="t-bpm">Tempo</label><output for="t-bpm"></output></div>
+      <input type="range" id="t-bpm" min="50" max="180" value="120"></div>
+    <label class="ctl check"><input type="checkbox" id="t-drop"> Drop some hits</label>
+    <button class="btn" id="t-play"><span class="ico"></span><span class="lbl">Play beat</span></button>
+    <button class="btn ghost" id="t-tap"><span class="lbl">Tap along</span></button>
+    <p class="readout">Found <strong id="t-est" class="num">120</strong> bpm · <span id="t-tapread">tap at least 4 times</span></p>
+  </div>
+  <figcaption>Drop hits and the peak shrinks but stays put: autocorrelation looks at the whole pattern, so it survives missing notes. Push the tempo below about 60 bpm and watch which peak it picks.</figcaption>
+</figure>
+
+<section class="col">
+  <p><b>Does tempo reach the body?</b> In one study, 24 adults heard six styles, from a 55&nbsp;bpm raga to 150&nbsp;bpm fast classical, while their breathing, heart rate and blood pressure were recorded. Faster tempos raised all three; slower music raised them less. A two-minute silence between tracks relaxed people most, below their resting level. The listeners' favourite styles didn't change the pattern, so it was the tempo, not the taste, doing the work. The sample was small and the setting a lab, so treat the numbers as a demonstration rather than a law.</p>
+</section>
+
+<section class="col">
+  <h2>3. Bass: sound you can feel</h2>
+  <p>A sound's wavelength is the speed of sound divided by its frequency:</p>
+  <span class="texd">\lambda = \frac{c}{f}, \qquad c \approx 343\ \text{m/s in air}</span>
+  <p>A cymbal shimmer at 4,000 Hz is about 9 cm long. A 40 Hz bass note is 8.6 metres, longer than most rooms. Waves that long bend around obstacles, pass through walls, and shake the chest and floor as well as the eardrum.</p>
+</section>
+
+<figure class="inst" id="w-wave">
+  <div class="scope">
+    <p class="plot-label"><b>One wavelength</b> drawn to scale across a 10-metre room, next to a 1.75 m person</p>
+    <canvas id="wl-room" style="height:170px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="wl-f">Frequency</label><output for="wl-f"></output></div>
+      <input type="range" id="wl-f" min="0" max="1000" value="250"></div>
+    <button class="btn" id="wl-play"><span class="ico"></span><span class="lbl">Play</span></button>
+    <p class="readout">Wavelength <strong id="wl-l" class="num">8.6 m</strong></p>
+  </div>
+  <figcaption>Small speakers and earbuds struggle below about 60 Hz: a speaker much smaller than the wavelength can hardly push that much air. Laptop speakers may play nothing at all at the bottom of this slider.</figcaption>
+</figure>
+
+<section class="col">
+  <p><b>Why does the bass carry the beat?</b> Across many musical cultures, low instruments lay down the rhythm. One study played high and low tones together and occasionally made one of them arrive early. When the <em>low</em> tone slipped, the brain's automatic "something's off" response was larger, and people's finger-taps followed the low tone more closely. A model of the inner ear explained why: low tones mask higher ones more than the other way round, so the ear tracks the timing of low sounds more reliably.</p>
+  <p><b>Bass you can't hear still moves you.</b> At a live electronic concert, researchers switched speakers playing very low frequencies, 8 to 37 Hz, on and off every few minutes without telling anyone, and tracked the audience's movement with motion capture. People moved about 12% more when those speakers were on, yet a separate panel of listeners couldn't tell when they were on. One concert is one concert, but the effect is striking: some of what bass does reaches us through the body, not the ears.</p>
+</section>
+
+<figure class="inst" id="w-charts">
+  <div class="scope">
+    <div class="grid2">
+      <div class="stack">
+        <p class="plot-label"><b>Audience movement</b> at a live concert (very low bass off = 100)</p>
+        <canvas id="ch-vlf" style="height:190px"></canvas>
+      </div>
+      <div class="stack">
+        <p class="plot-label"><b>Time spent with musical chills</b> after a dopamine blocker, a placebo, or a booster (placebo = 100%)</p>
+        <canvas id="ch-dopa" style="height:190px"></canvas>
+      </div>
+    </div>
+  </div>
+  <figcaption>Left: Cameron and colleagues (2022). Right: Ferreri and colleagues (2019), 27 adults, double-blind; chill time among the 16 who had chills. Bars start at zero.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>4. The brain</h2>
+  <p>Brain scans with a tracer that detects the reward chemical dopamine found it released in the striatum at the peak moments of people's favourite music, with one region active while anticipating the peak and another during it. A scan only shows a link, though. The stronger evidence comes from changing dopamine directly: in a double-blind study, a drug that boosts dopamine raised the time people spent with musical chills by about 65%, and a drug that blocks it cut that time by about 43%. People even offered to pay more for songs under the booster. Dopamine is part of <em>why</em> music feels good.</p>
+  <p><b>Does heavy music make its fans angry?</b> The best-controlled test says no. Thirty-nine extreme-music fans were first made angry by recalling something infuriating, then spent ten minutes with their own extreme music or in silence. Hostility fell just as much with the music as with silence, and only the music left them feeling more active and inspired. The study had no "calm music" group and tested only fans, so it doesn't say metal calms everyone, but for its fans heavy music seems to help them work through anger rather than stoke it.</p>
+</section>
+
+<section class="col">
+  <h2>5. Myths</h2>
+  <p><span class="verdict no">Not supported</span><b>"Music tuned to A = 432 Hz is calmer and healthier than 440."</b> The difference between the two tunings is</p>
+  <span class="texd">1200 \log_2 \frac{440}{432} \approx 32\ \text{cents},</span>
+  <p>about a third of a semitone (a cent is a hundredth of a semitone). The few trials are small, and in a randomised trial during tooth extraction, both tunings lowered anxiety by the same amount compared with no music. The music helped; the tuning added nothing. Try telling them apart yourself:</p>
+</section>
+
+<figure class="inst" id="w-tune">
+  <div class="scope">
+    <p class="plot-label"><b>A = 440 Hz</b> (blue) and <b>A = 432 Hz</b> (gold), 20 milliseconds</p>
+    <canvas id="tu-wave" style="height:120px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="btns">
+      <button class="btn ghost" id="tu-440"><span class="ico"></span><span class="lbl">Play 440</span></button>
+      <button class="btn ghost" id="tu-432"><span class="ico"></span><span class="lbl">Play 432</span></button>
+      <button class="btn" id="tu-mystery"><span class="ico"></span><span class="lbl">Play a mystery A</span></button>
+    </div>
+    <div class="btns">
+      <button class="btn ghost" id="tu-g440"><span class="lbl">It was 440</span></button>
+      <button class="btn ghost" id="tu-g432"><span class="lbl">It was 432</span></button>
+    </div>
+    <p class="readout" id="tu-score">Play a mystery A, then guess.</p>
+  </div>
+  <figcaption>Heard alone, most people can't reliably tell which is which. Side by side, you can hear that one is slightly lower, and that's all the difference there is.</figcaption>
+</figure>
+
+<section class="col">
+  <p><span class="verdict no">Not supported</span><b>"Healing" frequencies such as 528 Hz.</b> The most recent trial gave people a month of chanting tuned to 528 Hz and compared them with people who listened to nothing at all. Any calming music might have done the same, so the frequency itself was never tested. To test a frequency, you have to compare it with another frequency.</p>
+  <p><span class="verdict mixed">Unsettled</span><b>"Binaural beats tune your brainwaves."</b> Send a slightly different tone to each ear, say 200 Hz to the left and 210 Hz to the right, and you hear a 10 Hz wobble. Unlike ordinary beats, nothing wobbles in the air: the two waves never meet, and the brain itself computes the difference.</p>
+  <span class="texd">\text{perceived beat} = |f_R - f_L|</span>
+  <p>The claim is that this drags brain rhythms to the beat rate. A review of EEG studies found 5 consistent with that, 8 against and 1 mixed. In a trial with 163 anxious adults, beat stimulation alone did no better than pink noise, while music did most of the calming. Feeling relaxed while listening is real; the brainwave-tuning story isn't established.</p>
+</section>
+
+<figure class="inst" id="w-bin">
+  <div class="scope">
+    <p class="plot-label"><b>Left ear</b> and <b>right ear</b> signals, 100 milliseconds</p>
+    <canvas id="bi-ears" style="height:150px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="How the tones reach the ears">
+      <button id="bi-mix" aria-pressed="true">Both tones, both ears</button>
+      <button id="bi-split" aria-pressed="false">One tone per ear</button>
+    </div>
+    <div class="ctl"><div class="ctl-head"><label for="bi-d">Difference</label><output for="bi-d"></output></div>
+      <input type="range" id="bi-d" min="1" max="30" value="10"></div>
+    <button class="btn" id="bi-play"><span class="ico"></span><span class="lbl">Play (headphones)</span></button>
+  </div>
+  <figcaption>"Both ears": the tones add in the air, and the beating is visible in each ear's signal. "One tone per ear": each ear gets a steady tone, yet with headphones you still hear a wobble, made inside your head. Without headphones the tones mix in the room and you hear ordinary beats either way.</figcaption>
+</figure>
+
+<section class="col">
+  <p><span class="verdict no">Not supported</span><b>"Listening to Mozart makes you smarter."</b> A meta-analysis of about 40 studies and 3,000 people found only a small effect, and no special boost from Mozart.</p>
+
+  <h2>What to take away</h2>
+  <p>Brightness, tempo and bass are measurable with simple formulas, and each is linked to how music feels: brightness to perceived energy, tempo to heart and breathing, bass to rhythm and movement, partly through the body. The brain rewards music with dopamine. Claims about magic frequencies fail for a simple reason: when you compare like with like, the special frequency adds nothing. The maths measures the sound; what it does to you also depends on you.</p>
+
+  <ol class="sources">
+    <li>Eerola, T., Ferrer, R. &amp; Alluri, V. (2012). Timbre and affect dimensions. <a href="https://doi.org/10.1525/mp.2012.30.1.49">doi:10.1525/mp.2012.30.1.49</a></li>
+    <li>Bernardi, L., Porta, C. &amp; Sleight, P. (2006). Cardiovascular, cerebrovascular, and respiratory changes induced by different types of music. <a href="https://doi.org/10.1136/hrt.2005.064600">doi:10.1136/hrt.2005.064600</a></li>
+    <li>Hove, M. J. et al. (2014). Superior time perception for lower musical pitch explains why bass-ranged instruments lay down musical rhythms. <a href="https://doi.org/10.1073/pnas.1402039111">doi:10.1073/pnas.1402039111</a></li>
+    <li>Cameron, D. J. et al. (2022). Undetectable very-low frequency sound increases dancing at a live concert. <a href="https://doi.org/10.1016/j.cub.2022.09.035">doi:10.1016/j.cub.2022.09.035</a></li>
+    <li>Salimpoor, V. N. et al. (2011). Anatomically distinct dopamine release during anticipation and experience of peak emotion to music. <a href="https://doi.org/10.1038/nn.2726">doi:10.1038/nn.2726</a></li>
+    <li>Ferreri, L. et al. (2019). Dopamine modulates the reward experiences elicited by music. <a href="https://doi.org/10.1073/pnas.1811878116">doi:10.1073/pnas.1811878116</a></li>
+    <li>Sharman, L. &amp; Dingle, G. A. (2015). Extreme metal music and anger processing. <a href="https://doi.org/10.3389/fnhum.2015.00272">doi:10.3389/fnhum.2015.00272</a></li>
+    <li>Aravena, P. C., Almonacid, C. &amp; Mancilla, M. I. (2020). Effect of music at 432 Hz and 440 Hz on dental anxiety and salivary cortisol levels in patients undergoing tooth extraction. <a href="https://doi.org/10.1590/1678-7757-2019-0601">doi:10.1590/1678-7757-2019-0601</a></li>
+    <li>Bhoot, A. et al. (2025). Effect of OM chanting of 528 Hz frequency on heart rate variability, psychological wellbeing, and quality of sleep in patients of hypertension. <a href="https://doi.org/10.1177/09727531251390261">doi:10.1177/09727531251390261</a></li>
+    <li>Ingendoh, R. M., Posny, E. S. &amp; Heine, A. (2023). Binaural beats to entrain the brain? A systematic review of the effects of binaural beat stimulation on brain oscillatory activity. <a href="https://doi.org/10.1371/journal.pone.0286023">doi:10.1371/journal.pone.0286023</a></li>
+    <li>Mallik, A. &amp; Russo, F. A. (2022). The effects of music &amp; auditory beat stimulation on anxiety: a randomized clinical trial. <a href="https://doi.org/10.1371/journal.pone.0259312">doi:10.1371/journal.pone.0259312</a></li>
+    <li>Pietschnig, J., Voracek, M. &amp; Formann, A. K. (2010). Mozart effect–Shmozart effect: a meta-analysis. <a href="https://doi.org/10.1016/j.intell.2010.03.001">doi:10.1016/j.intell.2010.03.001</a></li>
+  </ol>
+</section>
+</main>
+
+<footer class="next">
+  Previous: <a href="../harmony/index.html">Why Some Notes Clash</a>, the maths of smooth and tense sounds.<br>
+  Part of <a href="../index.html">Math in Motion</a>. The code that made this video and these instruments is <a id="repo-link" href="#">on GitHub</a>.
+</footer>
+
+<script src="../metal/assets/audio.js"></script>
+<script src="../shared/mim.js"></script>
+<script defer src="../shared/katex/katex.min.js"
+  onload="document.querySelectorAll('.tex,.texd').forEach(function(el){try{katex.render(el.textContent,el,{displayMode:el.classList.contains('texd'),throwOnError:false});}catch(e){}})"></script>
+<script>
+const REPO_URL = "https://github.com/pratikrelekar/math-in-motion";   // edit if your repo lives elsewhere
+document.getElementById("repo-link").href = REPO_URL;
+
+(function () {
+  const { Plot, C, slider, logMap, linspace, playButton, audio, out, bufferFrom, decodeDataURL, rng, whileVisible, onResize, TAU } = MIM;
+  MIM.guardVideo(document.querySelector(".video video"));
+  const centroid = (fs, as) => { let a = 0, b = 0; for (let i = 0; i < fs.length; i++) { a += fs[i] * Math.abs(as[i]); b += Math.abs(as[i]); } return b ? a / b : 0; };
+
+  // ------------------------------------------------------------ hero: a spectrum and its balance point
+  (function hero() {
+    const cv = document.getElementById("hero"), g = cv.getContext("2d");
+    let k = 0.4, target = 0.4, t = 0;
+    function draw() {
+      const dpr = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+      cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+      const n = 16, base = h - 22, slot = w / (n + 1), fs = [], as = [];
+      g.fillStyle = ink;
+      for (let i = 0; i < n; i++) {
+        const a = Math.pow(k, i) * (1 + 0.04 * Math.sin(t * 2 + i));
+        fs.push(i + 1); as.push(a);
+        const bh = (base - 8) * a, x = slot * (i + 1);
+        g.fillRect(x - 3, base - bh, 6, bh);
+      }
+      g.globalAlpha = 0.3; g.fillRect(0, base, w, 1); g.globalAlpha = 1;
+      const c = centroid(fs, as), cx = slot * c;
+      g.beginPath(); g.moveTo(cx, base + 2); g.lineTo(cx - 9, base + 18); g.lineTo(cx + 9, base + 18); g.closePath(); g.fill();
+    }
+    const setFrom = (e) => { const r = cv.getBoundingClientRect(); target = 0.25 + 0.7 * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+    cv.addEventListener("pointermove", setFrom); cv.addEventListener("pointerdown", setFrom);
+    if (MIM.reduceMotion()) { draw(); cv.addEventListener("pointermove", () => { k = target; draw(); }); onResize(draw); return; }
+    whileVisible(cv, (dt) => { k += (target - k) * Math.min(1, dt * 5); t += dt; draw(); });
+  })();
+
+  // ------------------------------------------------------------ 1. brightness
+  (function brightness() {
+    const F0 = 220;
+    let voice = null;
+    const K = slider("br-k", { map: (v) => v / 100, fmt: (v) => `${Math.round(v * 100)}%`, onInput: () => { draw(); retune(); } });
+    const N = slider("br-n", { map: (v) => +v, fmt: (v) => `${v}`, onInput: () => { draw(); retune(); } });
+    const cEl = document.getElementById("br-c");
+    const p = new Plot(document.getElementById("br-spec"), { x: [0, 3300], y: [0, 1.15], pad: { l: 10, r: 26, t: 12, b: 34 } });
+    const amps = () => Array.from({ length: N.value }, (_, i) => Math.pow(K.value, i));
+    const freqs = () => Array.from({ length: N.value }, (_, i) => F0 * (i + 1));
+    function draw() {
+      const fs = freqs(), as = amps(), c = centroid(fs, as);
+      p.clear().axes({ xTicks: [0, 500, 1000, 1500, 2000, 2500, 3000].map((v) => [v, v ? `${v} Hz` : "0"]) });
+      p.bars(fs, as, C.signal, 7);
+      p.vline(c, C.probe, [5, 4], 1.6);
+      const g = p.g, x = p.X(c), y = p.Y(0);
+      g.save(); g.fillStyle = C.probe; g.beginPath(); g.moveTo(x, y + 2); g.lineTo(x - 8, y + 15); g.lineTo(x + 8, y + 15); g.closePath(); g.fill(); g.restore();
+      p.text(`balance point ${Math.round(c)} Hz`, c, 1.08, { color: C.probe, size: 12, dx: 6 });
+      cEl.textContent = Math.round(c);
+    }
+    function wave(a) {
+      const n = N.value, re = new Float32Array(n + 1), im = new Float32Array(n + 1);
+      for (let k = 1; k <= n; k++) im[k] = Math.pow(K.value, k - 1);
+      return a.createPeriodicWave(re, im);
+    }
+    function retune() { if (voice) voice.o.setPeriodicWave(wave(audio())); }
+    draw(); onResize(draw);
+    playButton(document.getElementById("br-play"), () => {
+      const a = audio(), o = a.createOscillator(), g = a.createGain();
+      o.setPeriodicWave(wave(a)); o.frequency.value = F0; g.gain.value = 0; g.gain.setTargetAtTime(0.12, a.currentTime, 0.03);
+      o.connect(g).connect(out()); o.start(); voice = { o, g };
+      const me = voice;
+      return () => { g.gain.setTargetAtTime(0, a.currentTime, 0.03); o.stop(a.currentTime + 0.2); if (voice === me) voice = null; };
+    });
+  })();
+
+  // ------------------------------------------------------------ clean vs distorted E5, live centroid
+  (function e5() {
+    const p = new Plot(document.getElementById("e5-spec"), { x: [40, 12000], y: [-95, -10], logX: true, pad: { l: 8, r: 16, t: 8, b: 22 } });
+    const ticks = [[100, "100"], [1000, "1k"], [10000, "10k"]];
+    const cEl = document.getElementById("e5-c");
+    let live = null;
+    function idle() { p.clear().axes({ xTicks: ticks, zero: false }); p.text("Press play", p.w / 2, p.h / 2, { px: true, align: "center", color: C.scopeDim }); }
+    function frame() {
+      if (!live) return;
+      const an = live.an, n = an.frequencyBinCount, db = new Float32Array(n); an.getFloatFrequencyData(db);
+      const sr = an.context.sampleRate; let num = 0, den = 0;
+      for (let i = 1; i < n; i++) { const f = (i * sr) / (2 * n); if (f < 20 || f > 12000) continue; const m = Math.pow(10, db[i] / 20); num += f * m; den += m; }
+      const c = den ? num / den : 0;
+      p.clear().axes({ xTicks: ticks, zero: false }); MIM.drawAnalyser(p, an, live.color, { floor: -95, ceil: -10 });
+      if (c > 40) { p.vline(c, C.trace, [5, 4], 1.6); cEl.textContent = `${Math.round(c).toLocaleString()} Hz`; }
+      live.raf = requestAnimationFrame(frame);
+    }
+    idle(); onResize(() => !live && idle());
+    async function start(kind) {
+      const a = audio(), buf = await decodeDataURL(kind, window.MIM_AUDIO[kind === "clean" ? "e5_di" : "e5_engl"]);
+      const src = a.createBufferSource(); src.buffer = buf;
+      const vol = a.createGain(); vol.gain.value = kind === "clean" ? 0.8 : 0.45;
+      const an = a.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0.6;
+      src.connect(vol).connect(an).connect(out()); src.start();
+      live = { an, color: kind === "clean" ? C.probe : C.neg, raf: 0 }; frame();
+      const me = live;
+      return () => { try { src.stop(); } catch (e) {} cancelAnimationFrame(me.raf); if (live === me) { live = null; idle(); } };
+    }
+    playButton(document.getElementById("e5-clean"), () => start("clean"), { autoStopAfter: 5 });
+    playButton(document.getElementById("e5-amp"), () => start("amp"), { autoStopAfter: 5 });
+  })();
+
+  // ------------------------------------------------------------ 2. tempo by autocorrelation
+  (function tempo() {
+    const RATE = 200, DUR = 4;
+    const B = slider("t-bpm", { map: (v) => +v, fmt: (v) => `${v} bpm`, onInput: () => { draw(); if (loop) restartLoop(); } });
+    const drop = document.getElementById("t-drop"); drop.addEventListener("change", draw);
+    const estEl = document.getElementById("t-est"), tapEl = document.getElementById("t-tapread");
+    const po = new Plot(document.getElementById("t-onset"), { x: [0, DUR], y: [0, 1.15], pad: { l: 10, r: 18, t: 6, b: 20 } });
+    const pa = new Plot(document.getElementById("t-ac"), { x: [0, 1.6], y: [-0.35, 1.08], pad: { l: 10, r: 26, t: 10, b: 22 } });
+    function onsets(bpm) {
+      const beat = 60 / bpm, list = [], r = rng(5);
+      for (let b = 0; b * beat < DUR; b++) {
+        const t0 = b * beat;
+        list.push([t0, b % 2 ? 0.8 : 1.0, b % 2 ? "snare" : "kick"]);
+        list.push([t0, 0.3, "hat"], [t0 + beat / 2, 0.3, "hat"]);
+      }
+      return drop.checked ? list.filter(() => r() > 0.3) : list;
+    }
+    function envelope(list) {
+      const n = DUR * RATE, o = new Float32Array(n);
+      for (const [t0, s] of list) { const c = Math.round(t0 * RATE); for (let i = Math.max(0, c - 8); i < Math.min(n, c + 9); i++) o[i] += s * Math.exp(-0.5 * ((i / RATE - t0) / 0.012) ** 2); }
+      return o;
+    }
+    function autocorr(o, maxLag) {
+      const n = o.length, m = o.reduce((s, v) => s + v, 0) / n, x = o.map((v) => v - m), r = new Float32Array(maxLag);
+      for (let k = 0; k < maxLag; k++) { let s = 0; for (let i = 0; i + k < n; i++) s += x[i] * x[i + k]; r[k] = s; }
+      const r0 = r[0] || 1; return r.map((v) => v / r0);
+    }
+    function draw() {
+      const list = onsets(B.value), o = envelope(list), om = Math.max(...o) || 1;
+      po.clear().axes({ xTicks: [0, 1, 2, 3, 4].map((v) => [v, `${v} s`]) });
+      po.line(linspace(0, DUR, o.length), Array.from(o, (v) => v / om), C.signal, 1.6);
+      const maxLag = Math.round(1.6 * RATE), r = autocorr(o, maxLag), lags = linspace(0, (maxLag - 1) / RATE, maxLag);
+      let best = -1, bk = 0;
+      for (let k = 0; k < maxLag; k++) { const lag = k / RATE; if (lag < 60 / 200 || lag > 60 / 40) continue; if (r[k] > best) { best = r[k]; bk = k; } }
+      pa.clear().axes({ xTicks: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5].map((v) => [v, `${v} s`]) });
+      pa.area([0.3, 0.3, 1.5, 1.5], [-0.35, 1.08, 1.08, -0.35], C.scopeGrid, 0.25, -0.35);
+      pa.line(lags, r, C.probe, 2.2).dot(bk / RATE, r[bk], 6, C.signal);
+      pa.text(`τ* = ${(bk / RATE).toFixed(3)} s → ${Math.round(60 / (bk / RATE))} bpm`, bk / RATE, r[bk], { color: C.signal, size: 12, dx: 8, dy: -6 });
+      estEl.textContent = Math.round(60 / (bk / RATE));
+    }
+    draw(); onResize(draw);
+
+    // drum sounds, built once
+    let kit = null;
+    function makeKit() {
+      const sr = 44100, r = rng(9);
+      const kick = new Float32Array(sr * 0.35); let ph = 0;
+      for (let i = 0; i < kick.length; i++) { const t = i / sr; ph += TAU * (50 + 90 * Math.exp(-t * 30)) / sr; kick[i] = Math.sin(ph) * Math.exp(-t * 9); }
+      const snare = new Float32Array(sr * 0.22);
+      for (let i = 0; i < snare.length; i++) { const t = i / sr; snare[i] = ((r() * 2 - 1) * 0.6 + Math.sin(TAU * 190 * t)) * Math.exp(-t * 18) * 0.55; }
+      const hat = new Float32Array(sr * 0.05); let prev = 0;
+      for (let i = 0; i < hat.length; i++) { const t = i / sr, nz = r() * 2 - 1; hat[i] = (nz - prev) * Math.exp(-t * 70) * 0.25; prev = nz; }
+      return { kick: bufferFrom(kick, sr), snare: bufferFrom(snare, sr), hat: bufferFrom(hat, sr) };
+    }
+    let loop = null;
+    function schedule(a, vol) {
+      const beat = 60 / B.value, bar = 4 * beat; let next = a.currentTime + 0.05, stopped = false, timer = 0;
+      const hit = (buf, t) => { const s = a.createBufferSource(); s.buffer = buf; s.connect(vol); s.start(t); };
+      (function tick() {
+        if (stopped) return;
+        while (next < a.currentTime + 0.3) {
+          for (let b = 0; b < 4; b++) { const t = next + b * beat; hit(b % 2 ? kit.snare : kit.kick, t); hit(kit.hat, t); hit(kit.hat, t + beat / 2); }
+          next += bar;
+        }
+        timer = setTimeout(tick, 60);
+      })();
+      return () => { stopped = true; clearTimeout(timer); };
+    }
+    function restartLoop() { if (!loop) return; loop.cancel(); loop.cancel = schedule(audio(), loop.vol); }
+    playButton(document.getElementById("t-play"), () => {
+      const a = audio(); kit = kit || makeKit();
+      const vol = a.createGain(); vol.gain.value = 0.6; vol.connect(out());
+      loop = { vol, cancel: null }; loop.cancel = schedule(a, vol);
+      const me = loop;
+      return () => { me.cancel(); vol.gain.setTargetAtTime(0, a.currentTime, 0.05); if (loop === me) loop = null; };
+    });
+    // tap tempo
+    let taps = [];
+    document.getElementById("t-tap").addEventListener("click", () => {
+      const now = performance.now() / 1000;
+      if (taps.length && now - taps[taps.length - 1] > 2.5) taps = [];
+      taps.push(now); if (taps.length > 12) taps.shift();
+      if (taps.length < 4) { tapEl.textContent = `tap ${4 - taps.length} more`; return; }
+      const gaps = taps.slice(1).map((t, i) => t - taps[i]).sort((x, y) => x - y);
+      tapEl.textContent = `your taps: ${Math.round(60 / gaps[Math.floor(gaps.length / 2)])} bpm`;
+    });
+  })();
+
+  // ------------------------------------------------------------ 3. wavelength
+  (function wavelength() {
+    let osc = null;
+    const F = slider("wl-f", { map: logMap(20, 5000), fmt: (v) => `${v < 100 ? v.toFixed(0) : Math.round(v)} Hz`, onInput: (v) => { draw(); osc && osc.frequency.setTargetAtTime(v, audio().currentTime, 0.02); } });
+    const lEl = document.getElementById("wl-l");
+    const p = new Plot(document.getElementById("wl-room"), { x: [0, 10], y: [-1.3, 2.1], pad: { l: 12, r: 22, t: 8, b: 22 } });
+    function draw() {
+      const lam = 343 / F.value;
+      p.clear().axes({ xTicks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => [v, `${v} m`]), yAxis: false });
+      const xs = linspace(0, 10, 2400);
+      p.line(xs, xs.map((x) => Math.sin(TAU * x / lam)), C.signal, 1.8, 0.35);
+      const one = linspace(0, Math.min(lam, 10), 600);
+      p.line(one, one.map((x) => Math.sin(TAU * x / lam)), C.signal, 3);
+      if (lam <= 10) { p.vline(lam, C.signal, [4, 4], 1.2, 0.8); p.text("one wavelength", lam, 1.55, { color: C.signal, size: 11, dx: 4 }); }
+      // a person, 1.75 m tall, drawn on the same horizontal scale (vertical is schematic)
+      const g = p.g, x = p.X(9.2), top = p.Y(1.85), bot = p.Y(-1.2), w = (p.X(0.45) - p.X(0)) / 2;
+      g.save(); g.fillStyle = C.scopeInk; g.globalAlpha = 0.85;
+      g.beginPath(); g.arc(x, top + 7, 7, 0, TAU); g.fill(); g.fillRect(x - w / 2, top + 16, w, bot - top - 16); g.restore();
+      p.text("1.75 m", 9.2, 0.3, { color: C.scopeDim, size: 11, align: "right", dx: -w / 2 - 6 });
+      lEl.textContent = lam >= 1 ? `${lam.toFixed(1)} m` : `${(lam * 100).toFixed(lam < 0.1 ? 1 : 0)} cm`;
+    }
+    draw(); onResize(draw);
+    playButton(document.getElementById("wl-play"), () => {
+      const a = audio(), g = a.createGain(); osc = a.createOscillator(); osc.frequency.value = F.value;
+      g.gain.value = 0; g.gain.setTargetAtTime(0.18, a.currentTime, 0.03); osc.connect(g).connect(out()); osc.start();
+      const o = osc;
+      return () => { g.gain.setTargetAtTime(0, a.currentTime, 0.03); o.stop(a.currentTime + 0.2); if (osc === o) osc = null; };
+    });
+  })();
+
+  // ------------------------------------------------------------ evidence charts (bars start at zero, labelled directly)
+  (function charts() {
+    function bars(id, values, labels, colors, vmax, suffix) {
+      const p = new Plot(document.getElementById(id), { x: [0, values.length], y: [0, vmax], pad: { l: 8, r: 8, t: 22, b: 26 } });
+      function draw() {
+        p.clear(); const g = p.g; g.save(); g.strokeStyle = C.scopeGrid; g.beginPath(); g.moveTo(p.pad.l, p.Y(0) + 0.5); g.lineTo(p.w - p.pad.r, p.Y(0) + 0.5); g.stroke(); g.restore();
+        values.forEach((v, i) => {
+          const x0 = p.X(i + 0.22), x1 = p.X(i + 0.78), y = p.Y(v);
+          g.fillStyle = colors[i]; g.fillRect(x0, y, x1 - x0, p.Y(0) - y);
+          p.text(`${v}${suffix}`, i + 0.5, v, { color: C.scopeInk, size: 13, weight: 600, align: "center", dy: -6 });
+          p.text(labels[i], i + 0.5, 0, { color: C.scopeDim, size: 12, align: "center", base: "top", dy: 6 });
+        });
+      }
+      draw(); onResize(draw);
+    }
+    bars("ch-vlf", [100, 112], ["very low bass off", "very low bass on"], [C.scopeDim, C.signal], 130, "");
+    bars("ch-dopa", [57, 100, 165], ["blocker", "placebo", "booster"], [C.probe, C.scopeDim, C.signal], 190, "%");
+  })();
+
+  // ------------------------------------------------------------ 432 vs 440
+  (function tuning() {
+    const p = new Plot(document.getElementById("tu-wave"), { x: [0, 20], y: [-1.25, 1.25], pad: { l: 4, r: 4, t: 6, b: 6 } });
+    function draw() { const ms = linspace(0, 20, 900); p.clear().axes({ yAxis: false }).line(ms, ms.map((m) => Math.sin(TAU * 440 * m / 1000)), C.probe, 2).line(ms, ms.map((m) => Math.sin(TAU * 432 * m / 1000)), C.signal, 2); }
+    draw(); onResize(draw);
+    const tone = (f) => () => { const a = audio(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.value = 0; g.gain.setTargetAtTime(0.15, a.currentTime, 0.02); g.gain.setTargetAtTime(0, a.currentTime + 1.4, 0.05); o.connect(g).connect(out()); o.start(); o.stop(a.currentTime + 1.8); return () => { try { o.stop(); } catch (e) {} }; };
+    playButton(document.getElementById("tu-440"), tone(440), { autoStopAfter: 1.8 });
+    playButton(document.getElementById("tu-432"), tone(432), { autoStopAfter: 1.8 });
+    let mystery = null, right = 0, total = 0;
+    const score = document.getElementById("tu-score");
+    playButton(document.getElementById("tu-mystery"), () => { mystery = Math.random() < 0.5 ? 440 : 432; score.textContent = "Which was it?"; return tone(mystery)(); }, { autoStopAfter: 1.8 });
+    const guess = (f) => () => {
+      if (!mystery) { score.textContent = "Play a mystery A first."; return; }
+      total++; if (f === mystery) right++;
+      score.textContent = `${f === mystery ? "Right" : "Wrong"}: it was ${mystery}. Score ${right} of ${total}.`; mystery = null;
+    };
+    document.getElementById("tu-g440").addEventListener("click", guess(440));
+    document.getElementById("tu-g432").addEventListener("click", guess(432));
+  })();
+
+  // ------------------------------------------------------------ binaural vs ordinary beats
+  (function binaural() {
+    const F = 200;
+    let split = false, live = null;
+    const D = slider("bi-d", { map: (v) => +v, fmt: (v) => `${v} Hz`, onInput: () => { draw(); if (live) live.set(); } });
+    const bm = document.getElementById("bi-mix"), bs = document.getElementById("bi-split");
+    const p = new Plot(document.getElementById("bi-ears"), { x: [0, 100], y: [-5.4, 2.6], pad: { l: 70, r: 8, t: 6, b: 6 } });
+    function draw() {
+      const ms = linspace(0, 100, 1600), f2 = F + D.value;
+      const L = ms.map((m) => split ? Math.sin(TAU * F * m / 1000) : 0.5 * (Math.sin(TAU * F * m / 1000) + Math.sin(TAU * f2 * m / 1000)));
+      const R = ms.map((m) => split ? Math.sin(TAU * f2 * m / 1000) : 0.5 * (Math.sin(TAU * F * m / 1000) + Math.sin(TAU * f2 * m / 1000)));
+      p.clear(); p.hline(1.1, C.scopeGrid, [], 1).hline(-3.3, C.scopeGrid, [], 1);
+      p.line(ms, L.map((v) => 1.1 + 1.3 * v), C.probe, 1.4).line(ms, R.map((v) => -3.3 + 1.3 * v), "#E8829B", 1.4);
+      p.text(split ? `left: ${F} Hz` : "left: both", 6, p.Y(1.1) + 4, { px: true, color: C.probe, size: 12, weight: 600 });
+      p.text(split ? `right: ${f2} Hz` : "right: both", 6, p.Y(-3.3) + 4, { px: true, color: "#E8829B", size: 12, weight: 600 });
+    }
+    const setMode = (m) => { split = m; bm.setAttribute("aria-pressed", String(!m)); bs.setAttribute("aria-pressed", String(m)); draw(); if (live) live.set(); };
+    bm.addEventListener("click", () => setMode(false)); bs.addEventListener("click", () => setMode(true));
+    draw(); onResize(draw);
+    playButton(document.getElementById("bi-play"), () => {
+      const a = audio(), o1 = a.createOscillator(), o2 = a.createOscillator(), merger = a.createChannelMerger(2), vol = a.createGain();
+      const g = [0, 1, 2, 3].map(() => a.createGain());     // o1->L, o1->R, o2->L, o2->R
+      o1.frequency.value = F; o2.frequency.value = F + D.value;
+      o1.connect(g[0]).connect(merger, 0, 0); o1.connect(g[1]).connect(merger, 0, 1);
+      o2.connect(g[2]).connect(merger, 0, 0); o2.connect(g[3]).connect(merger, 0, 1);
+      vol.gain.value = 0; vol.gain.setTargetAtTime(0.16, a.currentTime, 0.03); merger.connect(vol).connect(out());
+      const set = () => {
+        const t = a.currentTime; o2.frequency.setTargetAtTime(F + D.value, t, 0.02);
+        const lv = split ? [1, 0, 0, 1] : [0.5, 0.5, 0.5, 0.5]; g.forEach((n, i) => n.gain.setTargetAtTime(lv[i], t, 0.02));
+      };
+      set(); o1.start(); o2.start(); live = { set };
+      const me = live;
+      return () => { vol.gain.setTargetAtTime(0, a.currentTime, 0.03); o1.stop(a.currentTime + 0.2); o2.stop(a.currentTime + 0.2); if (live === me) live = null; };
+    });
+  })();
+})();
+</script>
+</body>
+</html>
