@@ -26,6 +26,7 @@ from common import amps, guitar as g  # noqa: E402
 from common.audio import write_wav  # noqa: E402
 
 WEB = ROOT / "web"
+POSTER_T_HARMONY = 150        # seconds into Lesson 3: the dissonance curve with its labelled dips
 
 
 def mp3_b64(samples, stereo=False):
@@ -59,7 +60,8 @@ def main():
         f"window.MIM_E5_SLICE = {{sr: {sr // 4}, data: {json.dumps([round(float(v), 4) for v in sl])}}};\n")
 
     for lesson, video, t in (("fourier", "fourier_sound/high/fourier_sound_full.mp4", 128),
-                             ("metal", "maths_of_metal/high/maths_of_metal_full.mp4", 118)):
+                             ("metal", "maths_of_metal/high/maths_of_metal_full.mp4", 118),
+                             ("harmony", "why_notes_clash/high/why_notes_clash_full.mp4", POSTER_T_HARMONY)):
         src = ROOT / "media" / video
         if src.exists():
             dst = WEB / lesson / "assets" / "poster.jpg"

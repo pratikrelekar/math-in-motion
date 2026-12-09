@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Some Notes Clash · Math in Motion</title>
+<meta name="description" content="Beats, roughness and harmonicity: the maths of why some note combinations sound smooth and others tense. A five-minute video and hands-on interactive explainer.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-600.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/mim.css">
+<style>
+  /* equations: typeset by KaTeX when it loads; the TeX source stays readable if it doesn't */
+  .tex, .texd { font-family: var(--serif); }
+  .texd { display: block; text-align: center; margin: 1.3rem 0; overflow-x: auto; overflow-y: hidden; font-size: 1.12rem; padding: 0.2rem 0; }
+  .derive { background: var(--paper-2); border-radius: var(--radius); padding: 0.4rem 1.1rem 0.6rem; margin: 1.4rem 0; }
+  .derive summary { cursor: pointer; font: 600 0.95rem/1.4 var(--sans); padding: 0.55rem 0; }
+  .derive[open] summary { margin-bottom: 0.2rem; }
+  select.pick { font: 500 0.9rem var(--sans); padding: 0.45rem 0.6rem; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); }
+  .sources { font: 400 0.92rem/1.6 var(--sans); color: var(--ink-2); }
+  .sources li { margin-bottom: 0.35rem; }
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Lesson navigation">
+  <a href="../index.html">Math in Motion</a>
+  <a href="../metal/index.html">Previous lesson: The Maths of Metal</a>
+</nav>
+
+<header class="hero">
+  <div class="wide">
+    <h1>Why Some<br>Notes Clash</h1>
+    <p class="dek">Beats, roughness and harmonicity: the maths of why some note combinations feel smooth and others tense.</p>
+    <canvas class="hero-wave" id="hero" aria-label="Two waves adding up into a swelling and fading wave. Move the pointer to change how far apart the two waves are."></canvas>
+    <p class="hero-hint">Move across the picture. Two waves (faint) add up to one (bold). The closer their pitches, the slower the sum swells and fades.</p>
+  </div>
+</header>
+
+<figure class="video">
+  <video controls preload="metadata" playsinline poster="assets/poster.jpg">
+    <source src="videos/lesson-3-harmony.mp4" type="video/mp4">
+  </video>
+  <figcaption>The five-minute version. Below, every idea comes with its full derivation and an instrument to play with. Headphones help.</figcaption>
+</figure>
+
+<main>
+<section class="col">
+  <h2>Two notes, two feelings</h2>
+  <p>Play A and E together and the sound is open and settled. Play A and B&#8209;flat together and it grinds. Musicians call the first pair <em>consonant</em> and the second <em>dissonant</em>, and for centuries the explanation was that "simple ratios sound nice". That is true, but it is a description, not a reason.</p>
+  <p>This lesson builds the reason from three pieces of maths, each one leading to the next: what happens when two waves add (<em>beats</em>), how the ear hears fast beating (<em>roughness</em>), and what simple ratios do to real notes with many partials (<em>harmonicity</em>).</p>
+</section>
+
+<section class="col">
+  <h2>1. Beats: adding two close waves</h2>
+  <p>Take two pure tones with frequencies <span class="tex">f_1</span> and <span class="tex">f_2</span>. The air carries their sum. A trigonometric identity rewrites that sum as a product:</p>
+  <span class="texd">\sin(2\pi f_1 t) + \sin(2\pi f_2 t) \;=\; 2\cos\!\left(2\pi\,\tfrac{f_1 - f_2}{2}\,t\right)\,\sin\!\left(2\pi\,\tfrac{f_1 + f_2}{2}\,t\right)</span>
+  <p>Read the right-hand side as one fast tone, the sine at the <em>average</em> frequency, whose volume is turned up and down by a slow cosine at <em>half the difference</em>. Our ears hear loudness, which ignores the sign, so the sound swells twice per turn of the cosine. The beat rate is therefore the full difference:</p>
+  <span class="texd">\text{beat rate} = |f_1 - f_2|</span>
+  <details class="derive">
+    <summary>Where the identity comes from</summary>
+    <p>Start from the angle-addition formulas:</p>
+    <span class="texd">\sin(u+v) = \sin u\cos v + \cos u \sin v, \qquad \sin(u-v) = \sin u\cos v - \cos u \sin v</span>
+    <p>Add them and the <span class="tex">\cos u \sin v</span> terms cancel:</p>
+    <span class="texd">\sin(u+v) + \sin(u-v) = 2\sin u \cos v</span>
+    <p>Now choose <span class="tex">u = \tfrac{a+b}{2}</span> and <span class="tex">v = \tfrac{a-b}{2}</span>, so that <span class="tex">u+v = a</span> and <span class="tex">u-v = b</span>:</p>
+    <span class="texd">\sin a + \sin b = 2\sin\tfrac{a+b}{2}\,\cos\tfrac{a-b}{2}</span>
+    <p>Put <span class="tex">a = 2\pi f_1 t</span> and <span class="tex">b = 2\pi f_2 t</span> and you have the identity above. The envelope <span class="tex">|2\cos(\pi (f_1 - f_2) t)|</span> repeats every <span class="tex">1/|f_1 - f_2|</span> seconds, which is the beat rate.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-beats">
+  <div class="scope">
+    <p class="plot-label"><b>The two tones</b> (<span style="color:var(--probe)">f₁</span> and <span style="color:var(--violet)">f₂</span>), 20 milliseconds</p>
+    <canvas id="b-tones" style="height:110px"></canvas>
+    <p class="plot-label"><b>Their sum</b> over one second, and its envelope (dashed)</p>
+    <canvas id="b-sum" style="height:150px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="b-f1">First tone f₁</label><output for="b-f1"></output></div>
+      <input type="range" id="b-f1" min="0" max="1000" value="667"></div>
+    <div class="ctl"><div class="ctl-head"><label for="b-gap">Second tone is higher by</label><output for="b-gap"></output></div>
+      <input type="range" id="b-gap" min="0" max="200" value="30"></div>
+    <button class="btn" id="b-play"><span class="ico"></span><span class="lbl">Play</span></button>
+    <p class="readout">Beat rate <strong id="b-rate" class="num">3.0</strong> per second</p>
+  </div>
+  <figcaption>Press play and drag the gap. Below about 10 beats a second you can count them. Above that they blur into something else, which is the next idea.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>2. Roughness: when beats get too fast to count</h2>
+  <p>Push the gap up and the beating speeds up. Around 15 to 20 beats a second it stops sounding like a wobble and starts sounding <em>rough</em>, a buzzing, grating quality. Push further and the roughness peaks, then fades, until you hear two separate, clean notes.</p>
+  <p>Why does it fade? Inside the inner ear, each spot along the cochlea responds to a band of nearby frequencies, its <em>critical band</em>. Two tones inside the same band interfere on the same spot and beat; two tones in different bands excite different spots and don't. In 1965 Reinier Plomp and Willem Levelt asked listeners to rate how pleasant pairs of pure tones sounded and found the unpleasantness peaks when the tones are about a quarter of a critical band apart. Decades later, William Sethares fitted their curve with a simple formula: the difference of two decaying exponentials.</p>
+  <span class="texd">d(\Delta f) = e^{-b_1 s\,\Delta f} - e^{-b_2 s\,\Delta f}, \qquad s = \frac{d^*}{s_1 f_{\min} + s_2}</span>
+  <p>Here <span class="tex">\Delta f</span> is the gap in hertz and <span class="tex">f_{\min}</span> the lower tone. The constants are <span class="tex">b_1 = 3.5</span>, <span class="tex">b_2 = 5.75</span>, <span class="tex">d^* = 0.24</span>, <span class="tex">s_1 = 0.021</span> and <span class="tex">s_2 = 19</span>. The scale <span class="tex">s</span> shrinks as the notes get higher, which stretches the curve, just as critical bands widen higher up.</p>
+  <details class="derive">
+    <summary>Where is the roughest point?</summary>
+    <p>Set the derivative to zero:</p>
+    <span class="texd">d'(\Delta f) = -b_1 s\, e^{-b_1 s\,\Delta f} + b_2 s\, e^{-b_2 s\,\Delta f} = 0 \;\Longrightarrow\; e^{(b_2 - b_1) s\,\Delta f} = \frac{b_2}{b_1}</span>
+    <span class="texd">\Delta f^{*} = \frac{\ln(b_2 / b_1)}{(b_2 - b_1)\,s} \approx \frac{0.2206}{s}</span>
+    <p>For a lower tone at 440 Hz, <span class="tex">s \approx 0.0085</span>, so the roughest gap is about 26 Hz. Zwicker and Terhardt's formula for the critical bandwidth, <span class="tex">25 + 75\,(1 + 1.4\,(f/1000)^2)^{0.69}</span>, gives about 113 Hz there: the peak sits at roughly a quarter of a critical band, as Plomp and Levelt found.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-rough">
+  <div class="scope">
+    <p class="plot-label"><b>Roughness</b> of two pure tones by the gap between them (Hz), as a share of the worst case</p>
+    <canvas id="r-curve" class="tall" style="height:260px"></canvas>
+    <p><span class="key"><i style="background:var(--signal)"></i>roughness curve</span><span class="key"><i style="background:var(--pos)"></i>critical band</span><span class="key"><i style="background:var(--neg)"></i>you are here</span></p>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="r-base">Lower tone</label><output for="r-base"></output></div>
+      <input type="range" id="r-base" min="0" max="1000" value="500"></div>
+    <div class="ctl"><div class="ctl-head"><label for="r-gap">Gap to the upper tone</label><output for="r-gap"></output></div>
+      <input type="range" id="r-gap" min="0" max="300" value="26"></div>
+    <button class="btn" id="r-play"><span class="ico"></span><span class="lbl">Play</span></button>
+    <p class="readout">Roughness <strong id="r-val" class="num">100%</strong>: <span id="r-word">rough</span></p>
+  </div>
+  <figcaption>Move the lower tone up and down: the same 30 Hz gap is very rough for low notes and quite smooth for high ones. That is why low chords played close together sound muddy.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>3. Real notes are stacks</h2>
+  <p>A note from a voice, a string or a pipe is never one frequency. It is a fundamental <span class="tex">f</span> plus partials at <span class="tex">2f, 3f, 4f, \dots</span>, usually getting quieter. Play two such notes together and every partial of one can rub against every partial of the other. Add up all of those pairwise roughness scores, weighted by how loud each partial is, and you get one number for the whole interval:</p>
+  <span class="texd">D(r) = \sum_{i}\sum_{j} a_i\, a_j\; d\!\left(f_i,\; r f_j\right)</span>
+  <p>Here <span class="tex">f_i = i\,f</span> are the first note's partials, <span class="tex">r</span> is the frequency ratio of the second note to the first, and <span class="tex">a_i</span> are the partials' loudnesses. Sweep <span class="tex">r</span> from 1 (unison) to 2 (an octave) and plot <span class="tex">D</span>: the curve has sharp dips. They land on 6/5, 5/4, 4/3, 3/2, 5/3 and 2/1, which are the minor and major third, the fourth, the fifth, the major sixth and the octave, the intervals Western music has always called consonant.</p>
+  <p>The reason is coincidence. If the ratio is exactly <span class="tex">p/q</span>, then the <span class="tex">p</span>-th partial of the first note and the <span class="tex">q</span>-th partial of the second have the <em>same</em> frequency, <span class="tex">p f = q\,(p/q) f</span>, so they can't beat at all. With small <span class="tex">p</span> and <span class="tex">q</span>, many partials coincide and the rest land far apart. Nudge the ratio a little and those coincident partials split into close pairs, right in the rough zone.</p>
+</section>
+
+<figure class="inst" id="w-diss">
+  <div class="scope">
+    <p class="plot-label"><b>Partials</b> of note 1 (<span style="color:var(--probe)">A, 220 Hz</span>) and note 2 (<span style="color:var(--violet)">r × 220 Hz</span>), with rubbing pairs shaded red</p>
+    <canvas id="ds-spec" style="height:120px"></canvas>
+    <p class="plot-label"><b>Total roughness D(r)</b> for every ratio from unison to just past the octave</p>
+    <canvas id="ds-curve" class="tall" style="height:230px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="ds-r">Ratio r</label><output for="ds-r"></output></div>
+      <input type="range" id="ds-r" min="1000" max="2050" value="1500"></div>
+    <div class="ctl"><div class="ctl-head"><label for="ds-n">Partials per note</label><output for="ds-n"></output></div>
+      <input type="range" id="ds-n" min="1" max="10" value="6"></div>
+    <label class="ctl check">Jump to <select class="pick" id="ds-jump" aria-label="Jump to an interval"></select></label>
+    <button class="btn" id="ds-play"><span class="ico"></span><span class="lbl">Play</span></button>
+    <p class="readout"><span id="ds-name">perfect fifth</span>, <strong id="ds-cents" class="num">702</strong> cents</p>
+  </div>
+  <figcaption>Set partials per note to 1: with pure tones the curve has a single hump near unison and no dips at all. The consonant intervals appear only because real notes have harmonics. Try 2, 3, 4 and watch the dips arrive one by one.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>4. Harmonicity: waves that repeat together</h2>
+  <p>There is a second way to see why simple ratios are special, which needs no roughness at all. If two frequencies are in the ratio <span class="tex">p : q</span> in lowest terms, their combined wave repeats exactly, and the shared period is short when <span class="tex">p</span> and <span class="tex">q</span> are small:</p>
+  <span class="texd">\frac{f_2}{f_1} = \frac{p}{q} \;\Longrightarrow\; T = \frac{q}{f_1} = \frac{p}{f_2} = \frac{1}{\gcd(f_1, f_2)}</span>
+  <p>For a fifth on A at 220 Hz, E is 330 Hz, the ratio is 3 : 2, and the pattern repeats every 2/220 s, about 9.1 milliseconds, which is a repetition rate of 110 Hz, the greatest common divisor. The brain tends to hear such a shared repetition as a low pitch of its own. For a minor second, 16 : 15, the pattern takes 15 cycles of A, 68 milliseconds, to come round again: far too slow to hear as one repeating shape.</p>
+  <details class="derive">
+    <summary>Why the period is q / f₁</summary>
+    <p>The first wave repeats every <span class="tex">1/f_1</span> seconds and the second every <span class="tex">1/f_2 = q/(p f_1)</span>. The sum repeats when both have completed whole numbers of cycles at once: after <span class="tex">m</span> cycles of the first and <span class="tex">n</span> of the second, with <span class="tex">m/f_1 = n/f_2</span>, so <span class="tex">n/m = f_2/f_1 = p/q</span>. Since <span class="tex">p/q</span> is in lowest terms, the smallest choice is <span class="tex">m = q</span>, <span class="tex">n = p</span>, giving <span class="tex">T = q/f_1</span>. When both frequencies are whole numbers of hertz, <span class="tex">f_1/q</span> is exactly their greatest common divisor.</p>
+  </details>
+  <p>One wrinkle: modern instruments don't use these exact ratios. Equal temperament divides the octave into 12 equal steps, so every interval is a power of <span class="tex">2^{1/12}</span>. The fifth becomes <span class="tex">2^{7/12} \approx 1.4983</span> instead of 1.5, two cents flat (a cent is <span class="tex">1200 \log_2 r</span>, a hundredth of a semitone). The partials that would coincide now sit a fraction of a hertz apart and beat very slowly. The ear still groups them as a fifth.</p>
+</section>
+
+<figure class="inst" id="w-period">
+  <div class="scope">
+    <p class="plot-label"><b>The combined wave</b> of A (220 Hz) and the chosen note, 80 milliseconds, with its repeats shaded</p>
+    <canvas id="p-wave" style="height:170px"></canvas>
+  </div>
+  <div class="controls">
+    <label class="ctl check">Interval <select class="pick" id="p-int" aria-label="Interval"></select></label>
+    <div class="seg" role="group" aria-label="Tuning">
+      <button id="p-just" aria-pressed="true">Exact ratio</button>
+      <button id="p-et" aria-pressed="false">Equal temperament</button>
+    </div>
+    <button class="btn" id="p-play"><span class="ico"></span><span class="lbl">Play</span></button>
+    <p class="readout" id="p-read">Ratio <strong>3 : 2</strong>, repeats every <strong>9.1 ms</strong> (110 Hz)</p>
+  </div>
+  <figcaption>Simple ratios give short, steady repeats. In equal temperament nothing repeats exactly; the readout shows how slowly the nearly matching partials drift against each other.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>What the maths does and doesn't explain</h2>
+  <p>The acoustics here is universal: beats, roughness and shared periods are properties of the waves, and any ear can detect them. Whether those properties feel <em>pleasant</em> is another question. Testing more than 250 listeners in two groups, Josh McDermott and colleagues found that people who most preferred harmonic sounds also most preferred consonant chords, while disliking roughness didn't predict this. But when McDermott's team played the same chords to the Tsimane', a society in the Bolivian Amazon with little exposure to Western music, they rated consonant and dissonant chords as equally pleasant, even though they still disliked rough sounds.</p>
+  <p>So the fairest summary is this: the maths tells you which combinations are smooth and which are tense, precisely and for everyone. How much you <em>like</em> smooth over tense is shaped by the music you grew up with. Heavy metal, after all, is built on deliberately rough sounds and loved by millions.</p>
+</section>
+
+<section class="col">
+  <h2>What to take away</h2>
+  <p>Two close waves add up to a beating wave, at the difference of their frequencies. Fast beating inside one critical band sounds rough. Real notes are stacks of partials, and at simple ratios those partials either coincide or keep their distance, so the roughness collapses and the combined wave repeats quickly. That is why a fifth sounds open and a minor second grinds.</p>
+  <ol class="sources">
+    <li>Plomp, R. &amp; Levelt, W. J. M. (1965). Tonal consonance and critical bandwidth. <a href="https://doi.org/10.1121/1.1909741">doi:10.1121/1.1909741</a></li>
+    <li>Sethares, W. A. (1993). Local consonance and the relationship between timbre and scale. <a href="https://doi.org/10.1121/1.408175">doi:10.1121/1.408175</a></li>
+    <li>Zwicker, E. &amp; Terhardt, E. (1980). Analytical expressions for critical-band rate and critical bandwidth as a function of frequency. <a href="https://doi.org/10.1121/1.385079">doi:10.1121/1.385079</a></li>
+    <li>McDermott, J. H., Lehr, A. J. &amp; Oxenham, A. J. (2010). Individual differences reveal the basis of consonance. <a href="https://doi.org/10.1016/j.cub.2010.04.019">doi:10.1016/j.cub.2010.04.019</a></li>
+    <li>McDermott, J. H., Schultz, A. F., Undurraga, E. A. &amp; Godoy, R. A. (2016). Indifference to dissonance in native Amazonians reveals cultural variation in music perception. <a href="https://doi.org/10.1038/nature18635">doi:10.1038/nature18635</a></li>
+  </ol>
+</section>
+</main>
+
+<footer class="next">
+  Previous: <a href="../metal/index.html">The Maths of Metal</a>, where distortion, power chords and speaker cabinets meet the Fourier transform.<br>
+  Coming next: brightness, tempo, bass and what music does to the brain.<br>
+  Part of <a href="../index.html">Math in Motion</a>. The code that made this video and these instruments is <a id="repo-link" href="#">on GitHub</a>.
+</footer>
+
+<script src="../shared/mim.js"></script>
+<script defer src="../shared/katex/katex.min.js"
+  onload="document.querySelectorAll('.tex,.texd').forEach(function(el){try{katex.render(el.textContent,el,{displayMode:el.classList.contains('texd'),throwOnError:false});}catch(e){}})"></script>
+<script>
+const REPO_URL = "https://github.com/pratikrelekar/math-in-motion";   // edit if your repo lives elsewhere
+document.getElementById("repo-link").href = REPO_URL;
+
+(function () {
+  const { Plot, C, slider, logMap, linspace, playButton, audio, out, whileVisible, onResize, TAU } = MIM;
+  MIM.guardVideo(document.querySelector(".video video"));
+
+  // ------------------------------------------------------------ the maths (same as common/consonance.py)
+  const B1 = 3.5, B2 = 5.75, DSTAR = 0.24, S1 = 0.021, S2 = 19;
+  const scaleS = (fmin) => DSTAR / (S1 * fmin + S2);
+  const rough = (f1, f2, a1 = 1, a2 = 1) => { const x = Math.abs(f2 - f1), s = scaleS(Math.min(f1, f2)); return a1 * a2 * (Math.exp(-B1 * s * x) - Math.exp(-B2 * s * x)); };
+  const peakGap = (fmin) => Math.log(B2 / B1) / ((B2 - B1) * scaleS(fmin));
+  const peakVal = rough(1000, 1000 + peakGap(1000));          // same for every pitch: the shape only stretches
+  const critBand = (f) => 25 + 75 * Math.pow(1 + 1.4 * (f / 1000) ** 2, 0.69);
+  const DECAY = 0.88;
+  const partials = (f0, n) => Array.from({ length: n }, (_, k) => [f0 * (k + 1), Math.pow(DECAY, k)]);
+  function D(r, f0, n) {
+    const a = partials(f0, n); let s = 0;
+    for (const [fi, ai] of a) for (const [fj, aj] of a) s += rough(fi, r * fj, ai, aj);
+    return s;
+  }
+  const INTERVALS = [
+    ["unison", 1, 1, 0], ["minor second", 16, 15, 1], ["major second", 9, 8, 2], ["minor third", 6, 5, 3],
+    ["major third", 5, 4, 4], ["perfect fourth", 4, 3, 5], ["tritone", 45, 32, 6], ["perfect fifth", 3, 2, 7],
+    ["minor sixth", 8, 5, 8], ["major sixth", 5, 3, 9], ["minor seventh", 9, 5, 10], ["major seventh", 15, 8, 11], ["octave", 2, 1, 12],
+  ];
+  const cents = (r) => 1200 * Math.log2(r);
+  const nearestInterval = (r) => INTERVALS.reduce((best, iv) => (Math.abs(cents(r) - cents(iv[1] / iv[2])) < Math.abs(cents(r) - cents(best[1] / best[2])) ? iv : best));
+
+  // a two-voice synth: pure or harmonic tones whose pitches follow the sliders
+  function twoVoices(freqs, nPartials = 1, level = 0.12) {
+    const a = audio(), t = a.currentTime, vol = a.createGain();
+    vol.gain.value = 0; vol.gain.setTargetAtTime(level, t, 0.03); vol.connect(out());
+    let wave = null;
+    if (nPartials > 1) {
+      const re = new Float32Array(nPartials + 1), im = new Float32Array(nPartials + 1);
+      for (let k = 1; k <= nPartials; k++) im[k] = Math.pow(DECAY, k - 1);
+      wave = a.createPeriodicWave(re, im, { disableNormalization: false });
+    }
+    const oscs = freqs.map((f) => { const o = a.createOscillator(); if (wave) o.setPeriodicWave(wave); o.frequency.value = f; o.connect(vol); o.start(); return o; });
+    return {
+      set: (fs) => fs.forEach((f, i) => oscs[i].frequency.setTargetAtTime(f, a.currentTime, 0.02)),
+      stop: () => { vol.gain.setTargetAtTime(0, a.currentTime, 0.03); oscs.forEach((o) => o.stop(a.currentTime + 0.25)); },
+    };
+  }
+
+  // ------------------------------------------------------------ hero: beating waves
+  (function hero() {
+    const cv = document.getElementById("hero"), g = cv.getContext("2d");
+    let gap = 2, target = 2, ph = 0;
+    function draw() {
+      const dpr = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+      cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+      const mid = h / 2, k1 = 24, k2 = 24 + gap;
+      g.strokeStyle = ink; g.lineWidth = 1.2; g.globalAlpha = 0.16;
+      for (const [k, off] of [[k1, -h * 0.28], [k2, h * 0.28]]) {
+        g.beginPath();
+        for (let x = 0; x <= w; x += 2) { const y = mid + off - h * 0.09 * Math.sin(TAU * k * x / w + ph * k / 24); x ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.stroke();
+      }
+      g.globalAlpha = 1; g.lineWidth = 2.6; g.beginPath();
+      for (let x = 0; x <= w; x += 1.5) {
+        const s = Math.sin(TAU * k1 * x / w + ph) + Math.sin(TAU * k2 * x / w + ph * k2 / 24);
+        const y = mid - h * 0.16 * s; x ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+    }
+    const setFrom = (e) => { const r = cv.getBoundingClientRect(); target = 0.5 + 9.5 * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+    cv.addEventListener("pointermove", setFrom); cv.addEventListener("pointerdown", setFrom);
+    if (MIM.reduceMotion()) { draw(); cv.addEventListener("pointermove", () => { gap = target; draw(); }); onResize(draw); return; }
+    whileVisible(cv, (dt) => { gap += (target - gap) * Math.min(1, dt * 5); ph += dt * 2.2; draw(); });
+  })();
+
+  // ------------------------------------------------------------ 1. beats
+  (function beats() {
+    let voices = null;
+    const F1 = slider("b-f1", { map: logMap(110, 880), fmt: (v) => `${Math.round(v)} Hz`, onInput: () => { draw(); tune(); } });
+    const GAP = slider("b-gap", { map: (v) => v / 10, fmt: (v) => `${v.toFixed(1)} Hz`, onInput: () => { draw(); tune(); } });
+    const rateEl = document.getElementById("b-rate");
+    const pt = new Plot(document.getElementById("b-tones"), { x: [0, 20], y: [-2.5, 2.5], pad: { l: 4, r: 4, t: 4, b: 4 } });
+    const ps = new Plot(document.getElementById("b-sum"), { x: [0, 1], y: [-2.3, 2.3], pad: { l: 12, r: 16, t: 6, b: 20 } });
+    const tune = () => voices && voices.set([F1.value, F1.value + GAP.value]);
+    function draw() {
+      const f1 = F1.value, f2 = f1 + GAP.value, d = GAP.value;
+      const ms = linspace(0, 20, 900);
+      pt.clear();
+      pt.hline(1.2, C.scopeGrid, [], 1).hline(-1.2, C.scopeGrid, [], 1);
+      pt.line(ms, ms.map((m) => 1.2 + Math.sin(TAU * f1 * m / 1000)), C.probe, 1.8);
+      pt.line(ms, ms.map((m) => -1.2 + Math.sin(TAU * f2 * m / 1000)), C.violet, 1.8);
+      // the sum over a whole second: too many cycles to draw one by one, so fill between the envelope
+      const ts = linspace(0, 1, 700), env = ts.map((t) => 2 * Math.abs(Math.cos(Math.PI * d * t)));
+      ps.clear().axes({ xTicks: [[0, "0"], [0.25, "0.25 s"], [0.5, "0.5 s"], [0.75, "0.75 s"], [1, "1 s"]] });
+      ps.area(ts, env, C.signal, 0.55, 0); ps.area(ts, env.map((v) => -v), C.signal, 0.55, 0);
+      const g = ps.g; g.save(); g.setLineDash([5, 4]);
+      ps.line(ts, env, C.probe, 1.6); ps.line(ts, env.map((v) => -v), C.probe, 1.6); g.restore();
+      rateEl.textContent = d.toFixed(1);
+    }
+    draw(); onResize(draw);
+    playButton(document.getElementById("b-play"), () => { voices = twoVoices([F1.value, F1.value + GAP.value]); const v = voices; return () => { v.stop(); if (voices === v) voices = null; }; });
+  })();
+
+  // ------------------------------------------------------------ 2. roughness curve
+  (function roughness() {
+    let voices = null;
+    const BASE = slider("r-base", { map: logMap(110, 1760), fmt: (v) => `${Math.round(v)} Hz`, onInput: () => { draw(); tune(); } });
+    const GAP = slider("r-gap", { map: (v) => v, fmt: (v) => `${Math.round(v)} Hz`, onInput: () => { draw(); tune(); } });
+    const valEl = document.getElementById("r-val"), wordEl = document.getElementById("r-word");
+    const p = new Plot(document.getElementById("r-curve"), { x: [0, 300], y: [0, 1.12], pad: { l: 10, r: 26, t: 10, b: 24 } });
+    const tune = () => voices && voices.set([BASE.value, BASE.value + GAP.value]);
+    function draw() {
+      const f = BASE.value, gap = GAP.value, xs = linspace(0, 300, 600);
+      const ys = xs.map((x) => rough(f, f + x) / peakVal);
+      p.clear().axes({ xTicks: [0, 50, 100, 150, 200, 250, 300].map((v) => [v, v ? `${v} Hz` : "0"]) });
+      const cb = critBand(f);
+      if (cb < 300) { p.vline(cb, C.pos, [6, 4], 1.6); p.text(`critical band ≈ ${Math.round(cb)} Hz`, cb, 1.04, { color: C.pos, size: 11, dx: 4 }); }
+      p.area(xs, ys, C.signal, 0.16, 0).line(xs, ys, C.signal, 2.6);
+      const pk = peakGap(f);
+      p.text(`roughest: ${Math.round(pk)} Hz apart`, pk, 1.0, { color: C.signal, size: 11, dx: 6, dy: -4 });
+      const v = rough(f, f + gap) / peakVal;
+      p.vline(gap, C.neg, [], 1.2, 0.6).dot(gap, v, 6, C.neg);
+      valEl.textContent = `${Math.round(v * 100)}%`;
+      wordEl.textContent = gap < 0.5 ? "the same note" : gap < 12 && v < 0.75 ? "a slow wobble you can count" : v > 0.5 ? "rough" : gap > pk ? "two clear notes" : "a fast flutter";
+    }
+    draw(); onResize(draw);
+    playButton(document.getElementById("r-play"), () => { voices = twoVoices([BASE.value, BASE.value + GAP.value]); const v = voices; return () => { v.stop(); if (voices === v) voices = null; }; });
+  })();
+
+  // ------------------------------------------------------------ 3. dissonance curve
+  (function dissonance() {
+    const F0 = 220;
+    let voices = null, cache = { n: -1 };
+    const R = slider("ds-r", { map: (v) => v / 1000, fmt: (v) => v.toFixed(3), onInput: () => { draw(); tune(); } });
+    const N = slider("ds-n", { map: (v) => +v, fmt: (v) => `${v}`, onInput: () => { draw(); restart(); } });
+    const jump = document.getElementById("ds-jump");
+    jump.innerHTML = `<option value="">choose…</option>` + INTERVALS.filter((iv) => iv[0] !== "unison")
+      .map((iv) => `<option value="${iv[1] / iv[2]}">${iv[0]} (${iv[1]}:${iv[2]})</option>`).join("");
+    jump.addEventListener("change", () => { if (jump.value) R.set(Math.round(+jump.value * 1000)); jump.value = ""; });
+    const nameEl = document.getElementById("ds-name"), centsEl = document.getElementById("ds-cents");
+    const pspec = new Plot(document.getElementById("ds-spec"), { x: [0, 3000], y: [0, 1.15], pad: { l: 8, r: 28, t: 6, b: 20 } });
+    const pc = new Plot(document.getElementById("ds-curve"), { x: [1, 2.05], y: [0, 1.12], pad: { l: 10, r: 14, t: 14, b: 24 } });
+    const rs = linspace(1, 2.05, 700);
+    const curve = (n) => { if (cache.n !== n) { const v = rs.map((r) => D(r, F0, n)); const m = Math.max(...v); cache = { n, v: v.map((x) => x / m) }; } return cache.v; };
+    const tune = () => voices && voices.set([F0, F0 * R.value]);
+    function restart() { if (voices) { document.getElementById("ds-play").click(); document.getElementById("ds-play").click(); } }
+    function draw() {
+      const r = R.value, n = N.value, a = partials(F0, n), b = partials(F0 * r, n);
+      pspec.clear().axes({ xTicks: [0, 500, 1000, 1500, 2000, 2500, 3000].map((v) => [v, v ? `${v} Hz` : "0"]) });
+      const g = pspec.g; g.save();
+      for (const [fi, ai] of a) for (const [fj, aj] of b) {
+        const d = rough(fi, fj, ai, aj) / peakVal;
+        if (d < 0.08) continue;
+        const x0 = pspec.X(Math.min(fi, fj)) - 3, x1 = pspec.X(Math.max(fi, fj)) + 3;
+        g.globalAlpha = Math.min(0.6, d * 0.9); g.fillStyle = C.neg; g.fillRect(x0, pspec.Y(1.12), x1 - x0, pspec.Y(0) - pspec.Y(1.12));
+      }
+      g.restore();
+      pspec.bars(a.map((x) => x[0]), a.map((x) => x[1]), C.probe, 4).bars(b.map((x) => x[0]), b.map((x) => x[1] * 0.93), C.violet, 4);
+      const ys = curve(n);
+      pc.clear().axes({ xTicks: [[1, "1"], [1.25, "1.25"], [1.5, "1.5"], [1.75, "1.75"], [2, "2"]] });
+      for (const [nm, p_, q] of INTERVALS) {
+        if (q === 1 && p_ === 1) continue;
+        const x = p_ / q; if ([16 / 15, 9 / 8, 45 / 32, 9 / 5, 15 / 8, 8 / 5].some((y) => Math.abs(y - x) < 1e-9)) continue;
+        pc.vline(x, C.scopeGrid, [3, 4], 1);
+        pc.text(`${p_}/${q}`, x, 1.07, { color: C.scopeDim, size: 11, align: "center" });
+      }
+      pc.area(rs, ys, C.signal, 0.14, 0).line(rs, ys, C.signal, 2.4);
+      const yv = ys[Math.max(0, Math.min(rs.length - 1, Math.round((r - 1) / 1.05 * (rs.length - 1))))];
+      pc.vline(r, C.neg, [], 1.2, 0.6).dot(r, yv, 6, C.neg);
+      const iv = nearestInterval(r), off = cents(r) - cents(iv[1] / iv[2]);
+      nameEl.textContent = Math.abs(off) < 8 ? iv[0] : `near the ${iv[0]} (${off > 0 ? "+" : "−"}${Math.abs(off).toFixed(0)} cents)`;
+      centsEl.textContent = cents(r).toFixed(0);
+    }
+    draw(); onResize(draw);
+    playButton(document.getElementById("ds-play"), () => { voices = twoVoices([F0, F0 * R.value], N.value, 0.1); const v = voices; return () => { v.stop(); if (voices === v) voices = null; }; });
+  })();
+
+  // ------------------------------------------------------------ 4. harmonicity
+  (function harmonicity() {
+    const F0 = 220;
+    let et = false;
+    const sel = document.getElementById("p-int");
+    const CHOICES = INTERVALS.filter((iv) => iv[0] !== "unison");
+    sel.innerHTML = CHOICES.map((iv, i) => `<option value="${i}" ${iv[0] === "perfect fifth" ? "selected" : ""}>${iv[0]}</option>`).join("");
+    const bj = document.getElementById("p-just"), be = document.getElementById("p-et"), read = document.getElementById("p-read");
+    const p = new Plot(document.getElementById("p-wave"), { x: [0, 80], y: [-2.4, 2.4], pad: { l: 16, r: 22, t: 6, b: 20 } });
+    const ratio = () => { const iv = CHOICES[+sel.value]; return et ? Math.pow(2, iv[3] / 12) : iv[1] / iv[2]; };
+    function draw() {
+      const iv = CHOICES[+sel.value], r = ratio(), f2 = F0 * r;
+      const ms = linspace(0, 80, 2400);
+      p.clear().axes({ xTicks: [0, 20, 40, 60, 80].map((v) => [v, `${v} ms`]) });
+      const T = (iv[2] / F0) * 1000;                        // shared period in ms for the exact ratio
+      if (!et) {
+        const g = p.g; g.save();
+        for (let k = 0; k * T < 80; k++) {
+          const x0 = p.X(k * T), x1 = p.X(Math.min(80, (k + 1) * T));
+          g.fillStyle = C.probe; g.globalAlpha = k % 2 ? 0.07 : 0.16; g.fillRect(x0, p.Y(2.4), x1 - x0, p.Y(-2.4) - p.Y(2.4));
+        }
+        g.restore();
+      }
+      p.line(ms, ms.map((m) => Math.sin(TAU * F0 * m / 1000) + Math.sin(TAU * f2 * m / 1000)), C.signal, 1.6);
+      if (!et) {
+        read.innerHTML = `Ratio <strong>${iv[1]} : ${iv[2]}</strong>, repeats every <strong>${T.toFixed(1)} ms</strong> (${(1000 / T).toFixed(1)} Hz)`;
+      } else {
+        const beat = Math.abs(iv[1] * F0 - iv[2] * f2), offc = cents(r) - cents(iv[1] / iv[2]);
+        read.innerHTML = `Ratio <strong>${r.toFixed(4)}</strong>, ${offc >= 0 ? "+" : "−"}${Math.abs(offc).toFixed(1)} cents from ${iv[1]}:${iv[2]}. ` +
+          `Partials ${iv[1]}×220 and ${iv[2]}×${f2.toFixed(1)} beat <strong>${beat.toFixed(2)}</strong> times a second`;
+      }
+    }
+    const setMode = (m) => { et = m; bj.setAttribute("aria-pressed", String(!m)); be.setAttribute("aria-pressed", String(m)); draw(); tune(); };
+    bj.addEventListener("click", () => setMode(false)); be.addEventListener("click", () => setMode(true));
+    let voices = null;
+    const tune = () => voices && voices.set([F0, F0 * ratio()]);
+    sel.addEventListener("change", () => { draw(); tune(); });
+    draw(); onResize(draw);
+    playButton(document.getElementById("p-play"), () => { voices = twoVoices([F0, F0 * ratio()], 6, 0.1); const v = voices; return () => { v.stop(); if (voices === v) voices = null; }; });
+  })();
+})();
+</script>
+</body>
+</html>

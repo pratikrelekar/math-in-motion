@@ -31,6 +31,22 @@
           "video_source": "media/maths_of_metal/high/maths_of_metal_full.mp4"
         }
       ]
+    },
+    {
+      "id": "music",
+      "title": "Music and the mind",
+      "blurb": "Why some sounds feel smooth, tense, bright or energetic, measured with the same maths, and what the research says about what music does to us.",
+      "lessons": [
+        {
+          "slug": "harmony",
+          "number": 3,
+          "title": "Why Some Notes Clash",
+          "summary": "Beats, roughness and harmonicity: the equations behind why a fifth sounds open and a minor second grinds, and how much of it is learned.",
+          "includes": "5-minute video · hear beats and roughness live · build the dissonance curve partial by partial · derivations of every equation",
+          "video_file": "lesson-3-harmony.mp4",
+          "video_source": "media/why_notes_clash/high/why_notes_clash_full.mp4"
+        }
+      ]
     }
   ],
   "coming_next": "More concepts and the real things they power. New topics appear here as they are finished."

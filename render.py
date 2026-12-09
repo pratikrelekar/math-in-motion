@@ -29,9 +29,11 @@ ROOT = Path(__file__).resolve().parent
 
 
 def scene_names(path: Path) -> list[str]:
-    """Scene classes in file order (anything subclassing LessonScene or Scene)."""
-    pattern = re.compile(r"^class\s+(\w+)\((?:LessonScene|Scene|InteractiveScene)\)", re.M)
-    return pattern.findall(path.read_text())
+    """Scene classes in file order. A class that other scenes inherit from (a shared base) is skipped."""
+    pattern = re.compile(r"^class\s+(\w+)\((\w*Scene)\)", re.M)
+    found = pattern.findall(path.read_text())
+    bases = {base for _, base in found}
+    return [name for name, _ in found if name not in bases]
 
 
 def has_audio(video: Path) -> bool:

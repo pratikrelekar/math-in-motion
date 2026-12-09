@@ -245,7 +245,7 @@
     }
     btn.setAttribute("aria-pressed", "false");
     btn.addEventListener("click", async () => {
-      if (stopFn) { const f = stopFn; reset(); f(); release(wrapped); return; }
+      if (stopFn) { const f = stopFn; reset(); f(); release(f); return; }
       const raw = await start();
       const wrapped = () => { try { raw && raw(); } catch (e) { /* already stopped */ } reset(); };
       stopFn = wrapped; claim(wrapped);
