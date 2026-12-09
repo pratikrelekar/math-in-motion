@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math in Motion · Pratik Relekar</title>
+<meta name="description" content="The hidden maths behind everyday technology, animated. Short videos and hands-on interactive explainers.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
+<link rel="stylesheet" href="shared/mim.css">
+<style>
+  .hub-hero { padding: 3.4rem 0 0.5rem; }
+  .hub-hero .dek { max-width: 36rem; }
+  .signature { display: block; width: 100%; height: 90px; margin: 1.8rem 0 0; }
+  .lessons { list-style: none; margin: 2.6rem auto 0; padding: 0 1.25rem; max-width: var(--wide); }
+  .lesson {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 2rem; align-items: center;
+    padding: 2rem 0; border-top: 1px solid var(--rule);
+  }
+  .lesson:last-child { border-bottom: 1px solid var(--rule); }
+  .lesson img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); background: var(--scope); }
+  .lesson .n { font: 600 0.9rem/1 var(--sans); color: var(--ink-2); margin: 0 0 0.6rem; }
+  .lesson h2 { margin: 0 0 0.6rem; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -0.025em; }
+  .lesson h2 a { color: var(--ink); text-decoration: none; }
+  .lesson h2 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+  .lesson p { margin: 0 0 1rem; color: var(--ink-2); }
+  .lesson .meta { font: 500 0.88rem/1.5 var(--sans); color: var(--ink-2); margin: 0 0 1.1rem; }
+  .lesson.soon { grid-template-columns: 1fr; }
+  .lesson.soon p { margin: 0; }
+  @media (max-width: 760px) { .lesson { grid-template-columns: 1fr; gap: 1.1rem; } }
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Site">
+  <a href="https://pratikrelekar.github.io/">Pratik Relekar</a>
+  <a id="repo-link" href="#">Code on GitHub</a>
+</nav>
+
+<header class="hub-hero">
+  <div class="wide">
+    <h1>Math in<br>Motion</h1>
+    <p class="dek">The hidden maths behind everyday technology, animated. Each lesson is a short narrated video plus an interactive page where you can hear and play with the idea yourself.</p>
+    <canvas class="signature" id="sig" aria-hidden="true"></canvas>
+  </div>
+</header>
+
+<main>
+  <ol class="lessons">
+    <!-- math-in-motion:lessons:start -->
+    <li class="lesson">
+      <a href="fourier/index.html" tabindex="-1" aria-hidden="true"><img src="fourier/assets/poster.jpg" alt="" loading="lazy"></a>
+      <div>
+        <p class="n">Lesson 1 · The Fourier transform</p>
+        <h2><a href="fourier/index.html">The Fourier Transform</a></h2>
+        <p>How a computer hears the notes hiding inside a sound, and why that lets us clean up recordings and shrink music files.</p>
+        <p class="meta">5-minute video · build a chord · sweep a frequency detector · clean a noisy recording by ear</p>
+        <a class="btn" href="fourier/index.html"><span class="ico"></span><span class="lbl">Watch and play</span></a>
+      </div>
+    </li>
+    <li class="lesson">
+      <a href="metal/index.html" tabindex="-1" aria-hidden="true"><img src="metal/assets/poster.jpg" alt="" loading="lazy"></a>
+      <div>
+        <p class="n">Lesson 2 · The Fourier transform</p>
+        <h2><a href="metal/index.html">The Maths of Metal</a></h2>
+        <p>Why distortion, power chords and speaker cabinets are all about the Fourier transform, told with one ringing E5 chord.</p>
+        <p class="meta">6-minute video · a live amp in your browser · fifths vs thirds under distortion</p>
+        <a class="btn" href="metal/index.html"><span class="ico"></span><span class="lbl">Watch and play</span></a>
+      </div>
+    </li>
+    <li class="lesson soon">
+      <div>
+        <p class="n">Coming next</p>
+        <p>More concepts and the real things they power. New topics appear here as they are finished.</p>
+      </div>
+    </li>
+    <!-- math-in-motion:lessons:end -->
+  </ol>
+</main>
+
+<footer class="next">
+  Made with Python, <a href="https://github.com/3b1b/manim">ManimGL</a> and the Web Audio API by <a href="https://pratikrelekar.github.io/">Pratik Relekar</a>.
+</footer>
+
+<script src="shared/mim.js"></script>
+<script>
+const REPO_URL = "https://github.com/pratikrelekar/math-in-motion";   // edit if your repo lives elsewhere
+document.getElementById("repo-link").href = REPO_URL;
+(function signature() {
+  // a quiet line under the title: one wave, slowly gaining harmonics and losing them again
+  const cv = document.getElementById("sig"), g = cv.getContext("2d");
+  let t = 0;
+  function draw() {
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+    cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+    const mix = 0.5 - 0.5 * Math.cos(t * 0.35);
+    g.strokeStyle = ink; g.lineWidth = 2.2; g.lineJoin = "round"; g.beginPath();
+    for (let x = 0; x <= w; x += 2) {
+      const u = x / w; let s = Math.sin(MIM.TAU * 3 * u + t);
+      for (let k = 3; k <= 9; k += 2) s += (mix / k) * Math.sin(MIM.TAU * 3 * k * u + k * t);
+      const y = h / 2 - h * 0.38 * s / (1 + mix * 0.7); x ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.stroke();
+  }
+  if (MIM.reduceMotion()) { draw(); MIM.onResize(draw); return; }
+  MIM.whileVisible(cv, (dt) => { t += dt * 0.8; draw(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "series": {
+    "title": "Math in Motion",
+    "tagline": "The hidden maths behind everyday technology, animated.",
+    "intro": "Each lesson is a short narrated video plus an interactive page where you can hear and play with the idea yourself: drag the sliders, press play, and watch the maths react.",
+    "repo": "https://github.com/pratikrelekar/math-in-motion",
+    "tags": "Explainer series · Python · ManimGL · Web Audio"
+  },
+  "topics": [
+    {
+      "id": "fourier",
+      "title": "The Fourier transform",
+      "blurb": "One idea, many machines: splitting a signal into pure waves is how computers hear, clean, compress and shape sound.",
+      "lessons": [
+        {
+          "slug": "fourier",
+          "number": 1,
+          "title": "The Fourier Transform",
+          "summary": "How a computer hears the notes hiding inside a sound, and why that lets us clean up recordings and shrink music files.",
+          "includes": "5-minute video · build a chord · sweep a frequency detector · clean a noisy recording by ear",
+          "video_file": "lesson-1-fourier.mp4",
+          "video_source": "media/fourier_sound/high/fourier_sound_full.mp4"
+        },
+        {
+          "slug": "metal",
+          "number": 2,
+          "title": "The Maths of Metal",
+          "summary": "Why distortion, power chords and speaker cabinets are all about the Fourier transform, told with one ringing E5 chord.",
+          "includes": "6-minute video · a live amp in your browser · fifths vs thirds under distortion",
+          "video_file": "lesson-2-metal.mp4",
+          "video_source": "media/maths_of_metal/high/maths_of_metal_full.mp4"
+        }
+      ]
+    }
+  ],
+  "coming_next": "More concepts and the real things they power. New topics appear here as they are finished."
+}
