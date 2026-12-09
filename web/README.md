@@ -15,6 +15,7 @@ web/
   metal/index.html    Lesson 2 (videos/lesson-2-metal.mp4 goes in metal/videos/)
   harmony/index.html  Lesson 3 (videos/lesson-3-harmony.mp4 goes in harmony/videos/); equations typeset with KaTeX
   mood/index.html     Lesson 4 (videos/lesson-4-mood.mp4 goes in mood/videos/); reuses metal/assets/audio.js
+  shape-of-data/index.html  Lesson 5 (videos/lesson-5-shape-of-data.mp4); persistence computed in the browser
   shared/katex/       KaTeX 0.16 (MIT licence), kept locally so equations render offline
   metal/assets/       audio + data exported from Python (tools/export_web_assets.py)
 ```
@@ -72,7 +73,8 @@ If your repo is not `github.com/pratikrelekar/math-in-motion`, change `repo` in
    * `MIM.playButton(button, () => { …start sound…; return stopFn })`: one sound at a time
    * `MIM.fft`, `MIM.biquadMag`, `MIM.makeCurve` (wave-shaper), `MIM.drawAnalyser` (live spectrum)
 3. Add it to `web/lessons.json`: under an existing topic, or as a new topic
-   (`{"id", "title", "blurb", "lessons": [...]}`). The hub pages, homepage section and
+   (`{"id", "title", "blurb", "lessons": [...]}`). A lesson with `"status": "soon"` is
+   listed on the hub as "In production" with no links, until you remove that field. The hub pages, homepage section and
    lesson numbering all come from this file.
 4. `python tools/export_web_assets.py` if the lesson needs audio/data from Python, then
    `python tools/build_site.py` and commit.

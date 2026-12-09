@@ -61,10 +61,11 @@ def add_nav(text: str) -> str:
 
 def homepage_block(reg: dict) -> str:
     s = reg["series"]
-    n = sum(len(t["lessons"]) for t in reg["topics"])
+    done = [(t, l) for t in reg["topics"] for l in t["lessons"] if l.get("status") != "soon"]
+    n = len(done)
     mid = lambda t: t[0].lower() + t[1:] if t.startswith("The ") else t   # noqa: E731
-    topics = ", ".join(mid(t["title"]) for t in reg["topics"])
-    latest = reg["topics"][-1]["lessons"][-1]["title"]
+    topics = ", ".join(dict.fromkeys(mid(t["title"]) for t, _ in done))
+    latest = done[-1][1]["title"]
     return ('<section class="section"><h2 class="section-heading">Math in Motion</h2>'
             f'<article class="feature"><span class="meta">{esc(s["tags"])}</span>'
             f'<h3>{esc(s["tagline"])}</h3>'

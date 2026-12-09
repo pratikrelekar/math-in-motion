@@ -2,15 +2,15 @@
   "series": {
     "title": "Math in Motion",
     "tagline": "The hidden maths behind everyday technology, animated.",
-    "intro": "Each lesson is a short narrated video plus an interactive page where you can hear and play with the idea yourself: drag the sliders, press play, and watch the maths react.",
+    "intro": "Each lesson is a short animated video plus an interactive page where you can hear and play with the idea yourself: drag the sliders, press play, and watch the maths react.",
     "repo": "https://github.com/pratikrelekar/math-in-motion",
     "tags": "Explainer series · Python · ManimGL · Web Audio"
   },
   "topics": [
     {
-      "id": "fourier",
-      "title": "The Fourier transform",
-      "blurb": "One idea, many machines: splitting a signal into pure waves is how computers hear, clean, compress and shape sound.",
+      "id": "sound",
+      "title": "Sound and music",
+      "blurb": "One idea, many machines: splitting a signal into pure waves is how computers hear, clean, compress and shape sound, and it explains why some notes clash, why distortion is bright and how apps find the beat.",
       "lessons": [
         {
           "slug": "fourier",
@@ -29,14 +29,7 @@
           "includes": "6-minute video · a live amp in your browser · fifths vs thirds under distortion",
           "video_file": "lesson-2-metal.mp4",
           "video_source": "media/maths_of_metal/high/maths_of_metal_full.mp4"
-        }
-      ]
-    },
-    {
-      "id": "music",
-      "title": "Music and the mind",
-      "blurb": "Why some sounds feel smooth, tense, bright or energetic, measured with the same maths, and what the research says about what music does to us.",
-      "lessons": [
+        },
         {
           "slug": "harmony",
           "number": 3,
@@ -56,7 +49,39 @@
           "video_source": "media/what_music_does/high/what_music_does_full.mp4"
         }
       ]
+    },
+    {
+      "id": "topology",
+      "title": "Topology & Geometry",
+      "blurb": "The maths of shape: counting holes in data, measuring curved space, and finding the low-dimensional shape hidden in high-dimensional data.",
+      "lessons": [
+        {
+          "slug": "shape-of-data",
+          "number": 5,
+          "title": "The Shape of Data",
+          "summary": "Topological data analysis: how counting clusters, loops and voids finds structure in noisy data, proves a sensor network has no blind spots, and spots where drugs can bind to a protein.",
+          "includes": "Video · count V − E + F · build a Rips complex and watch its barcode · boundary matrices you can toggle · sensor coverage without GPS",
+          "video_file": "lesson-5-shape-of-data.mp4",
+          "video_source": "media/shape_of_data/high/shape_of_data_full.mp4"
+        },
+        {
+          "slug": "curved-space",
+          "number": 6,
+          "title": "Curved Space",
+          "status": "soon",
+          "summary": "Manifolds, geodesics and curvature: why GPS satellites must correct their clocks for curved spacetime, and how diffusion MRI traces nerve fibres through the brain.",
+          "includes": "Manifolds and charts · the metric · geodesics · curvature · Gauss–Bonnet"
+        },
+        {
+          "slug": "data-manifolds",
+          "number": 7,
+          "title": "Data Lives on Manifolds",
+          "status": "soon",
+          "summary": "The manifold hypothesis behind UMAP and generative AI: why images and sounds sit on curved low-dimensional surfaces inside huge spaces.",
+          "includes": "The manifold hypothesis · neighbourhood graphs · UMAP · latent spaces"
+        }
+      ]
     }
   ],
-  "coming_next": "Next topic: topology and geometry, from GPS and curved spacetime to finding the shape of data."
+  "coming_next": ""
 }

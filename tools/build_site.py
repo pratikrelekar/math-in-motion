@@ -48,6 +48,8 @@ def copy_lessons(reg: dict):
     shutil.copytree(WEB / "shared", DOCS / "shared", dirs_exist_ok=True)
     for topic in reg["topics"]:
         for les in topic["lessons"]:
+            if les.get("status") == "soon":
+                continue
             slug = les["slug"]
             shutil.copytree(WEB / slug, DOCS / slug, dirs_exist_ok=True,
                             ignore=shutil.ignore_patterns("videos"))
@@ -76,6 +78,17 @@ def hub_main(reg: dict) -> str:
         if topic.get("blurb"):
             out.append(f'<p class="section-desc">{esc(topic["blurb"])}</p>')
         for les in topic["lessons"]:
+            if les.get("status") == "soon":                 # announced, not built yet: no links
+                out.append(
+                    '<article class="feature mim-lesson mim-soon">'
+                    '<div class="mim-thumb" aria-hidden="true"><span>In production</span></div>'
+                    '<div>'
+                    f'<span class="meta">Lesson {les["number"]} · Coming soon</span>'
+                    f'<h3>{esc(les["title"])}</h3>'
+                    f'<p>{esc(les["summary"])}</p>'
+                    + (f'<p class="small-note">{esc(les["includes"])}</p>' if les.get("includes") else "") +
+                    '</div></article>')
+                continue
             href = f'{les["slug"]}/'
             out.append(
                 '<article class="feature mim-lesson">'
@@ -111,7 +124,7 @@ def main():
     (DOCS / ".nojekyll").write_text("")
     copy_lessons(reg)
     write_hub(reg)
-    n = sum(len(t["lessons"]) for t in reg["topics"])
+    n = sum(1 for t in reg["topics"] for l in t["lessons"] if l.get("status") != "soon")
     print(f"✔ built docs/ with {n} lessons. Commit it; GitHub Pages serves it at /math-in-motion/")
 
 
