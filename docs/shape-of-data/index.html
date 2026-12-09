@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Shape of Data · Math in Motion</title>
+<meta name="description" content="Topological data analysis from scratch: Euler characteristic, simplicial complexes, boundary matrices, Betti numbers and persistent homology, with sensor networks, viral evolution and drug design.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-600.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/mim.css">
+<style>
+  .tex, .texd { font-family: var(--serif); }
+  .texd { display: block; text-align: center; margin: 1.3rem 0; overflow-x: auto; overflow-y: hidden; font-size: 1.12rem; padding: 0.2rem 0; }
+  .derive { background: var(--paper-2); border-radius: var(--radius); padding: 0.4rem 1.1rem 0.6rem; margin: 1.4rem 0; }
+  .derive summary { cursor: pointer; font: 600 0.95rem/1.4 var(--sans); padding: 0.55rem 0; }
+  .sources { font: 400 0.92rem/1.6 var(--sans); color: var(--ink-2); }
+  .sources li { margin-bottom: 0.35rem; }
+  .mat { border-collapse: collapse; font: 500 0.85rem/1 var(--sans); color: var(--scope-ink); font-variant-numeric: tabular-nums; }
+  .mat td, .mat th { width: 1.9rem; height: 1.6rem; text-align: center; }
+  .mat th { color: var(--scope-dim); font-weight: 500; font-size: 0.75rem; }
+  .mat td.one { color: #0F151C; background: var(--signal); border-radius: 3px; }
+  .mat td.zero { color: var(--scope-dim); }
+  .mats { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+  .calc { font: 500 0.92rem/1.6 var(--sans); color: var(--scope-ink); }
+  .calc b { color: var(--signal); }
+  select.pick { font: 500 0.9rem var(--sans); padding: 0.45rem 0.6rem; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); }
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Lesson navigation">
+  <span class="crumbs"><a href="/">Pratik Relekar</a><span class="sep" aria-hidden="true">/</span><a href="../index.html">Math in Motion</a></span>
+  <a href="../mood/index.html">Previous lesson: What Music Does to Us</a>
+</nav>
+
+<header class="hero">
+  <div class="wide">
+    <h1>The Shape<br>of Data</h1>
+    <p class="dek">Topological data analysis: how counting pieces, loops and hollows finds structure in noisy data and in satellite images, proves a sensor network has no blind spots, and spots where drugs can bind.</p>
+    <canvas class="hero-wave" id="hero" aria-label="A cloud of points with discs growing around them; as the discs grow, pieces join and a loop forms. Move the pointer to change the disc size."></canvas>
+    <p class="hero-hint">Move across the picture. The discs grow, pieces join up, a loop appears, and then it fills in. Topology keeps track of all of it.</p>
+  </div>
+</header>
+
+<figure class="video">
+  <video controls preload="metadata" playsinline poster="assets/poster.jpg">
+    <source src="videos/lesson-5-shape-of-data.mp4" type="video/mp4">
+  </video>
+  <figcaption>The video version. Below, every step with its maths, and instruments you can play with.</figcaption>
+</figure>
+
+<main>
+<section class="col">
+  <h2>What shape is this data?</h2>
+  <p>Give a person forty points scattered around a circle and they see a ring at once. Give a computer the same points and it sees eighty numbers. Topological data analysis (TDA) is a way to make the computer see the ring: to measure the <em>shape</em> of data in a way that survives noise and doesn't depend on exact distances.</p>
+  <p>Topology is the maths of shape that ignores stretching and bending. Squash a ring into a square and nothing topological has changed. What topology keeps track of is counts: how many separate <em>pieces</em> there are, how many <em>loops</em>, and how many enclosed <em>hollows</em>. These counts are the Betti numbers <span class="tex">b_0</span>, <span class="tex">b_1</span> and <span class="tex">b_2</span>.</p>
+</section>
+
+<section class="col">
+  <h2>1. Counting a shape: V − E + F</h2>
+  <p>Cut a surface into corners (vertices), edges and faces, and compute</p>
+  <span class="texd">\chi = V - E + F</span>
+  <p>For a tetrahedron, 4 − 6 + 4 = 2. For a cube, 8 − 12 + 6 = 2. For any solid without holes you get 2, however you cut it up. For a doughnut surface (a torus) you get 0. This number, the <em>Euler characteristic</em>, doesn't depend on the cutting, only on the shape, and it is tied to the Betti numbers:</p>
+  <span class="texd">\chi = b_0 - b_1 + b_2</span>
+  <p>A sphere has one piece, no loops and one hollow: 1 − 0 + 1 = 2. A torus has one piece, two independent loops (around the tube and through the hole) and one hollow: 1 − 2 + 1 = 0.</p>
+</section>
+
+<figure class="inst" id="w-euler">
+  <div class="scope">
+    <div class="grid2">
+      <canvas id="eu-draw" class="tall" style="height:280px"></canvas>
+      <div class="stack calc" id="eu-read"></div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Shape">
+      <button data-s="tet" aria-pressed="true">Tetrahedron</button>
+      <button data-s="cube" aria-pressed="false">Cube</button>
+      <button data-s="oct" aria-pressed="false">Octahedron</button>
+      <button data-s="torus" aria-pressed="false">Torus</button>
+    </div>
+  </div>
+  <figcaption>Solids are drawn flattened: imagine looking through one face, which becomes the outside region of the drawing (it still counts as a face). For the torus, edges with matching arrows are glued together, so points on them count once.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>2. From points to shapes</h2>
+  <p>A point cloud has no edges or faces, so we build them. Pick a scale <span class="tex">\varepsilon</span>. Connect every two points that are within <span class="tex">\varepsilon</span> of each other, fill in every triangle whose three edges are all present (and in higher dimensions, every tetrahedron whose edges are all present, and so on). The result is the <em>Vietoris–Rips complex</em>:</p>
+  <span class="texd">R_\varepsilon = \{\, \sigma \;:\; \|x_i - x_j\| \le \varepsilon \ \text{ for all } x_i, x_j \in \sigma \,\}</span>
+  <p>At a tiny scale every point is its own piece. As <span class="tex">\varepsilon</span> grows, pieces join; if the data lies around a loop, the edges close it into a ring; grow further and triangles fill the middle and the loop disappears. Which scale shows the "true" shape? The next sections answer: none on its own, so measure all of them.</p>
+</section>
+
+<section class="col">
+  <h2>3. How a computer finds a hole</h2>
+  <p>Holes are found with linear algebra, counting mod 2 (so <span class="tex">1 + 1 = 0</span>). The <em>boundary</em> of an edge is its two endpoints; the boundary of a triangle is its three edges:</p>
+  <span class="texd">\partial[a,b] = a + b, \qquad \partial[a,b,c] = [b,c] + [a,c] + [a,b]</span>
+  <p>Write each boundary as a column of 0s and 1s and you get boundary matrices <span class="tex">\partial_1</span> (edges to vertices) and <span class="tex">\partial_2</span> (triangles to edges). A combination of edges with zero boundary is a <em>cycle</em>: every vertex is touched an even number of times, as when you walk around a loop. A cycle is a real hole unless it is the boundary of some filled triangles. Counting the cycles that aren't boundaries gives</p>
+  <span class="texd">b_k = \dim\ker \partial_k - \operatorname{rank} \partial_{k+1}</span>
+  <p>and for <span class="tex">k = 0</span> (with <span class="tex">\partial_0 = 0</span>), <span class="tex">b_0 = V - \operatorname{rank}\partial_1</span> counts the pieces. Toggle the edges and triangles below and watch the matrices and the count change.</p>
+  <details class="derive">
+    <summary>Why the boundary of a boundary is zero, and why that matters</summary>
+    <p>Take a triangle and apply <span class="tex">\partial</span> twice:</p>
+    <span class="texd">\partial\partial[a,b,c] = \partial[b,c] + \partial[a,c] + \partial[a,b] = (b + c) + (a + c) + (a + b) = 2a + 2b + 2c = 0 \pmod 2</span>
+    <p>So every boundary is automatically a cycle: the image of <span class="tex">\partial_{k+1}</span> sits inside the kernel of <span class="tex">\partial_k</span>. That is what makes "cycles that aren't boundaries" a sensible thing to count; formally <span class="tex">b_k</span> is the dimension of the quotient space <span class="tex">H_k = \ker\partial_k / \operatorname{im}\partial_{k+1}</span>, the <em>k-th homology group</em>.</p>
+  </details>
+  <details class="derive">
+    <summary>Why χ = b₀ − b₁ + b₂ (the Euler–Poincaré formula)</summary>
+    <p>Let <span class="tex">n_k</span> be the number of k-simplices. By rank–nullity, each boundary matrix splits its columns into kernel and rank: <span class="tex">n_k = \dim\ker\partial_k + \operatorname{rank}\partial_k</span>. Substitute <span class="tex">\dim\ker\partial_k = b_k + \operatorname{rank}\partial_{k+1}</span>:</p>
+    <span class="texd">n_k = b_k + \operatorname{rank}\partial_{k+1} + \operatorname{rank}\partial_k</span>
+    <p>Now take the alternating sum <span class="tex">n_0 - n_1 + n_2</span>. Each rank term appears twice with opposite signs and cancels (with <span class="tex">\partial_0 = \partial_3 = 0</span> for a surface), leaving <span class="tex">V - E + F = b_0 - b_1 + b_2</span>. The left side depends on how you cut the shape up; the right side doesn't. That's why Euler's count is the same for every cutting.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-bd">
+  <div class="scope">
+    <div class="grid2">
+      <canvas id="bd-draw" style="height:260px"></canvas>
+      <div class="stack">
+        <div class="mats">
+          <div><p class="plot-label"><b>∂₁</b>: edges → vertices</p><table class="mat" id="bd-m1"></table></div>
+          <div><p class="plot-label"><b>∂₂</b>: triangles → edges</p><table class="mat" id="bd-m2"></table></div>
+        </div>
+        <p class="calc" id="bd-calc"></p>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <label class="ctl check"><input type="checkbox" id="bd-e4"> Diagonal e₄</label>
+    <label class="ctl check"><input type="checkbox" id="bd-t0"> Fill t₀</label>
+    <label class="ctl check"><input type="checkbox" id="bd-t1"> Fill t₁</label>
+    <label class="ctl check"><input type="checkbox" id="bd-e3" checked> Edge e₃</label>
+  </div>
+  <figcaption>Remove e₃ and the square is no longer a loop: b₁ drops to 0 with nothing filled. Add the diagonal alone and there are two independent loops. Fill one triangle and one remains; fill both and the hole is gone. (A triangle can only be filled once all three of its edges exist.)</figcaption>
+</figure>
+
+<section class="col">
+  <h2>4. Persistent homology: every scale at once</h2>
+  <p>Instead of choosing a scale, sweep <span class="tex">\varepsilon</span> from 0 upward and record when each feature is <em>born</em> and when it <em>dies</em>. Each piece is born at 0 and dies when it merges into another; each loop is born when it closes and dies when it fills in. Draw each feature as a bar from birth to death and you get a <em>barcode</em>. Real structure shows up as long bars; noise makes short ones, because small wiggles close and fill almost at once.</p>
+  <p>Computing the barcode is the boundary-matrix algebra again. List every simplex in the order it appears as <span class="tex">\varepsilon</span> grows, build one big boundary matrix in that order, and reduce it column by column: whenever a column's lowest 1 sits in the same row as an earlier column's, add the earlier column (mod 2). When no clashes are left, each column with a lowest 1 in row <span class="tex">i</span> pairs the simplex that created a feature (row <span class="tex">i</span>) with the simplex that killed it (the column), and their <span class="tex">\varepsilon</span> values are the bar's ends. That's the algorithm running in your browser below.</p>
+</section>
+
+<figure class="inst" id="w-rips">
+  <div class="scope">
+    <div class="grid2">
+      <div class="stack">
+        <p class="plot-label"><b>Rips complex</b> at the chosen ε (click to add a point)</p>
+        <canvas id="rp-draw" class="tall" style="height:330px"></canvas>
+      </div>
+      <div class="stack">
+        <p class="plot-label"><b>Barcode</b>: <span style="color:var(--probe)">pieces (H₀)</span> and <span style="color:var(--signal)">loops (H₁)</span>, by ε</p>
+        <canvas id="rp-bars" class="tall" style="height:330px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <label class="ctl check">Data <select class="pick" id="rp-data" aria-label="Data set">
+      <option value="ring">a noisy ring</option><option value="two">two rings</option><option value="eight">a figure eight</option>
+      <option value="blobs">three clusters</option><option value="noise">pure noise</option></select></label>
+    <div class="ctl"><div class="ctl-head"><label for="rp-eps">Scale ε</label><output for="rp-eps"></output></div>
+      <input type="range" id="rp-eps" min="0" max="200" value="100"></div>
+    <div class="ctl"><div class="ctl-head"><label for="rp-noise">Noise</label><output for="rp-noise"></output></div>
+      <input type="range" id="rp-noise" min="0" max="40" value="10"></div>
+    <label class="ctl check"><input type="checkbox" id="rp-balls" checked> Show discs</label>
+    <p class="readout">b₀ = <strong id="rp-b0">1</strong>, b₁ = <strong id="rp-b1">1</strong></p>
+  </div>
+  <figcaption>Turn up the noise: the long loop bar survives while a scatter of short bars appears. Try "pure noise": no long loop bar at all. Click in the left panel to add points and change the shape yourself.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>5. Shape in a picture: Betti curves</h2>
+  <p>Point clouds aren't the only data with a shape. I came to this from satellite images of the Earth at night, where a single number for "how bright" hides how the light is arranged. An image is a grid of brightness values <span class="tex">I(p)</span>, one per pixel, and the same counting works on it once you say which pixels make the shape. Pick a threshold <span class="tex">\varepsilon</span> and keep the pixels at least that bright:</p>
+  <span class="texd">X_\varepsilon = \{\, p : I(p) \ge \varepsilon \,\}</span>
+  <p>Treat each kept pixel as a closed unit square. That makes <span class="tex">X_\varepsilon</span> a <em>cubical complex</em>: vertices, edges and squares instead of vertices, edges and triangles, with the same boundary-matrix algebra as before. Now <span class="tex">b_0</span> counts separate patches of light and <span class="tex">b_1</span> counts dark patches sealed in by light: a park inside a ring road, a lake inside a town.</p>
+  <p>Sweep <span class="tex">\varepsilon</span> from dark to bright and record both numbers at every level. The two functions <span class="tex">\varepsilon \mapsto b_0(\varepsilon)</span> and <span class="tex">\varepsilon \mapsto b_1(\varepsilon)</span> are the image's <em>Betti curves</em>. A layered city has its dim fringe, its residential districts and its bright core at different brightness levels, so no single threshold shows all of it. The curves do: wherever the light breaks into many pieces or encloses many holes, a curve peaks, and those peaks mark the brightness levels where the structure lives. You never have to choose those levels in advance.</p>
+  <details class="derive">
+    <summary>Corners join light, edges join darkness</summary>
+    <p>Squares that share only a corner still touch, so kept pixels join through corners as well as edges (8 neighbours). Dark pixels must then join only through edges (4 neighbours). If darkness could also slip through corners, a diagonal ring of light would both enclose its centre and leak, and no loop would ever close; if light could only join through edges, the same ring would fall apart into four pieces. Pairing 8 with 4 is what makes the counts agree with the topology of the squares. Treating each pixel as a square like this is the "T-construction"; making pixels the vertices instead gives the opposite pairing, and the two are related by a duality theorem.</p>
+  </details>
+  <details class="derive">
+    <summary>Why b₁ = b₀ − (V − E + F): loops by counting</summary>
+    <p>A shape in the plane has no voids, so <span class="tex">b_2 = 0</span> and the Euler–Poincaré formula from section 3 becomes</p>
+    <span class="texd">V - E + F = b_0 - b_1</span>
+    <p>Here <span class="tex">F</span> is the number of kept pixels, and <span class="tex">V</span> and <span class="tex">E</span> are the grid corners and sides touched by at least one of them. All three are local counts, made in a single pass over the image. Finding the pieces <span class="tex">b_0</span> is a flood fill, and then <span class="tex">b_1 = b_0 - (V - E + F)</span> comes for free. The instrument below counts the holes directly and also shows <span class="tex">\chi = V - E + F</span>, so you can watch the identity hold. Tick the box that lets darkness slip through corners and try ε near 0.22 or 0.32: holes leak away through diagonal gaps, and the identity fails.</p>
+  </details>
+  <details class="derive">
+    <summary>A Betti curve is the barcode, counted</summary>
+    <p>Run the sweep from the bright end down and the shape grows. Each patch of light is born at its brightest pixel <span class="tex">b</span> and dies at the level <span class="tex">d</span> where it merges into an older, brighter patch (the "elder rule"). It is present for every threshold with <span class="tex">d < \varepsilon \le b</span>, so</p>
+    <span class="texd">b_k(\varepsilon) = \#\{\, \text{bars } (b, d) \text{ in degree } k : d < \varepsilon \le b \,\}</span>
+    <p>That is the persistence barcode cut at <span class="tex">\varepsilon</span>, with the bars crossed counted. A Betti curve keeps less than the barcode (it forgets which bar is which) but it is a plain function, easy to average, compare and feed to a model.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-betti">
+  <div class="scope">
+    <div class="grid2">
+      <div class="stack">
+        <p class="plot-label"><b>Lit pixels</b> at the chosen ε; switched-off pixels are faint (click to add a small town)</p>
+        <canvas id="bt-img" class="tall" style="height:330px"></canvas>
+      </div>
+      <div class="stack">
+        <p class="plot-label"><b>Betti curves</b>: <span style="color:var(--probe)">pieces b₀</span> and <span style="color:var(--signal)">holes b₁</span>, against ε</p>
+        <canvas id="bt-curve" class="tall" style="height:330px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <label class="ctl check">Image <select class="pick" id="bt-data" aria-label="Image">
+      <option value="city">an invented city at night</option><option value="towns">scattered towns</option>
+      <option value="site">one bright site</option><option value="dark">empty land (click to add towns)</option></select></label>
+    <div class="ctl"><div class="ctl-head"><label for="bt-eps">Threshold ε</label><output for="bt-eps"></output></div>
+      <input type="range" id="bt-eps" min="1" max="99" value="20"></div>
+    <label class="ctl check"><input type="checkbox" id="bt-wrong"> Let darkness slip through corners (the wrong rule)</label>
+    <p class="readout">b₀ = <strong id="bt-b0">0</strong>, b₁ = <strong id="bt-b1">0</strong> · V − E + F = <strong id="bt-chi">0</strong> <span id="bt-check"></span></p>
+  </div>
+  <figcaption>The invented city has a bright core, six neighbourhoods, a dim fringe, a park inside a ring road, a lake, small towns and one very bright site. Slide ε up: the towns go dark first and b₀ falls, then the city splits into its neighbourhoods and b₀ rises again. Holes appear while the light walls in the park, the lake and the gaps between districts.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>6. Count, don't just average</h2>
+  <p>The usual way to turn night lights into a number is to average them. Henderson, Storeygard and Weil regressed national output on average light per area, with country and year effects:</p>
+  <span class="texd">\ln \mathrm{GDP}_{jt} = \psi \, \ln\left(\text{light per area}\right)_{jt} + c_j + d_t</span>
+  <p>Across 188 countries from 1992 to 2008 they estimated <span class="tex">\psi \approx 0.28</span>, enough to sharpen growth figures for countries with weak statistics. They also note the cost at the dim end: the sensor censors its lowest readings, so some low-density pixels are never counted. Newer products such as NASA's Black Marble clean the images up a great deal. They map light at 500 m, remove moonlight, the atmosphere, snow and seasonal vegetation, and pick up radiances down to about 0.3 nW·cm⁻²·sr⁻¹. But any average still mixes how much light there is with how it is spread out.</p>
+  <p>Counting pieces keeps that distinction. A dim town enters <span class="tex">b_0</span> as soon as one of its pixels clears <span class="tex">\varepsilon</span>, however little light it adds to the total. Below, image B spreads exactly the same total light as image A over several small towns. Raise the sensor floor (every pixel dimmer than it reads as zero) and watch what each summary does. Topology says how light is arranged, not what it is: a lone lit depot and a village are both one piece.</p>
+</section>
+
+<figure class="inst" id="w-avg">
+  <div class="scope">
+    <div class="grid2">
+      <div class="stack">
+        <p class="plot-label"><b>A</b>: one bright site · mean <strong id="av-ma">0</strong></p>
+        <canvas id="av-a" style="height:200px"></canvas>
+        <canvas id="av-ca" style="height:120px"></canvas>
+      </div>
+      <div class="stack">
+        <p class="plot-label"><b>B</b>: the same total light in <strong id="av-nt">12</strong> towns · mean <strong id="av-mb">0</strong></p>
+        <canvas id="av-b" style="height:200px"></canvas>
+        <canvas id="av-cb" style="height:120px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="av-n">Towns in B</label><output for="av-n"></output></div>
+      <input type="range" id="av-n" min="1" max="30" value="12"></div>
+    <div class="ctl"><div class="ctl-head"><label for="av-f">Sensor floor</label><output for="av-f"></output></div>
+      <input type="range" id="av-f" min="0" max="30" value="0"></div>
+    <p class="readout">Pieces just above the floor: A <strong id="av-pa">1</strong>, B <strong id="av-pb">12</strong></p>
+  </div>
+  <figcaption>The lower plots are each image's b₀ curve. With no floor the two means are identical, but the curves are not. As the floor rises, B's dim light is cut off first, so its mean drops below A's. Its towns keep counting as pieces until their brightest pixel falls under the floor.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>Use it: sensors without GPS</h2>
+  <p>Scatter cheap sensors over a field. Each can only tell which other sensors are within radio range, not where anything is. Is the whole field watched, or is there a blind spot? Vin de Silva and Robert Ghrist showed how to answer with homology. Build the Rips complex from who-hears-whom. A loop in it that never fills in marks a possible gap; if there is none (checked relative to a "fence" of sensors along the border) then, in the plane, the field is covered, provided each sensor can sense at least <span class="tex">1/\sqrt{3} \approx 0.58</span> of its communication range.</p>
+  <details class="derive">
+    <summary>Where 1/√3 comes from</summary>
+    <p>A Rips triangle only promises that its three sensors are pairwise within range <span class="tex">r</span> of each other. Any three points in the plane that are pairwise within <span class="tex">r</span> fit inside a disc of radius <span class="tex">r/\sqrt{3}</span>, the worst case being an equilateral triangle, whose circumradius is <span class="tex">r/\sqrt{3}</span> (Jung's theorem). So if each sensor covers a disc of radius at least <span class="tex">r/\sqrt{3}</span>, the three discs together cover the whole triangle, and a Rips complex with no holes means a cover with no holes. The criterion is conservative: if it fails, the field may still be covered.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-sensor">
+  <div class="scope">
+    <p class="plot-label"><b>Sensors</b> (white), a fence of sensors along the border (gold), their Rips complex, and the area each can sense (green). Uncovered spots are red. Click to add a sensor.</p>
+    <canvas id="sn-draw" class="tall" style="height:340px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="sn-n">Sensors</label><output for="sn-n"></output></div>
+      <input type="range" id="sn-n" min="15" max="160" value="60"></div>
+    <div class="ctl"><div class="ctl-head"><label for="sn-r">Communication range</label><output for="sn-r"></output></div>
+      <input type="range" id="sn-r" min="10" max="60" value="34"></div>
+    <button class="btn ghost" id="sn-new"><span class="lbl">New scatter</span></button>
+    <p class="readout">Holes in the complex: <strong id="sn-b1">0</strong> · uncovered area away from the edges: <strong id="sn-gap">0%</strong></p>
+  </div>
+  <figcaption>The hole count treats the fence as closed off, so it counts unfilled regions enclosed by the network. When it reads 0, the uncovered area away from the edges is 0. Lower the range or the number of sensors until a hole opens, and red blind spots appear inside it. The sensors never needed their coordinates; only the drawing does.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>Use it: loops in viral evolution</h2>
+  <p>Evolution by mutation alone draws a family tree, and a tree has no loops: <span class="tex">b_1 = 0</span>. But viruses also swap genes: flu viruses exchange whole genome segments (reassortment) and HIV recombines. Then two branches join again, and the genetic "shape" acquires loops. Joseph Chan, Gunnar Carlsson and Raul Rabadan built Rips complexes from the genetic distances between thousands of viral genomes and read off the persistent loops. Single flu genes showed no loops, but whole genomes did, and the loop count gave a lower-bound estimate of how often swaps happen: about 20 a year in avian flu, fewer than one a year in human H3N2. They are careful to call a loop evidence of an exchange, not proof of a particular one.</p>
+
+  <h2>Use it: pockets for drugs</h2>
+  <p>A drug works by fitting into a pocket or cavity on a protein's surface. Finding those pockets, and measuring their size and their openings, is a shape problem. The widely used CASTp server finds and measures pockets and cavities with <em>alpha shapes</em>, a close cousin of the complexes above built from the atoms' positions. Persistent homology has also gone into machine learning: TopologyNet turned the barcodes of protein–drug complexes into inputs for deep neural networks and predicted binding strength with a correlation of 0.83 on a standard test set of 195 complexes, slightly ahead of the best earlier method it compared against.</p>
+
+  <h2>What to take away</h2>
+  <p>Shape can be counted. Build a complex from data at a scale ε, let boundary matrices find the pieces and loops, and sweep ε to see which features persist. Long bars are structure, short bars are noise. For an image, sweep the brightness instead: the Betti curves say how the light is arranged, which an average can't. The same few lines of linear algebra certify sensor coverage without GPS, detect gene swapping in viruses, and describe the pockets where drugs bind. Next, the series turns from counting holes to measuring curvature.</p>
+
+  <ol class="sources">
+    <li>Edelsbrunner, H., Letscher, D. &amp; Zomorodian, A. (2002). Topological persistence and simplification. <a href="https://doi.org/10.1007/s00454-002-2885-2">doi:10.1007/s00454-002-2885-2</a></li>
+    <li>Zomorodian, A. &amp; Carlsson, G. (2005). Computing persistent homology. <a href="https://doi.org/10.1007/s00454-004-1146-y">doi:10.1007/s00454-004-1146-y</a></li>
+    <li>Carlsson, G. (2009). Topology and data. <a href="https://doi.org/10.1090/S0273-0979-09-01249-X">doi:10.1090/S0273-0979-09-01249-X</a></li>
+    <li>Kaczynski, T., Mischaikow, K. &amp; Mrozek, M. (2004). <em>Computational Homology</em>. Springer. <a href="https://doi.org/10.1007/b97315">doi:10.1007/b97315</a></li>
+    <li>Bleile, B., Garin, A., Heiss, T., Maggs, K. &amp; Robins, V. (2022). The persistent homology of dual digital image constructions. <a href="https://doi.org/10.1007/978-3-030-95519-9_1">doi:10.1007/978-3-030-95519-9_1</a></li>
+    <li>Chung, Y.-M. &amp; Lawson, A. (2022). Persistence curves: a canonical framework for summarizing persistence diagrams. <a href="https://doi.org/10.1007/s10444-021-09893-4">doi:10.1007/s10444-021-09893-4</a></li>
+    <li>Henderson, J. V., Storeygard, A. &amp; Weil, D. N. (2012). Measuring economic growth from outer space. <a href="https://doi.org/10.1257/aer.102.2.994">doi:10.1257/aer.102.2.994</a></li>
+    <li>Román, M. O. et al. (2018). NASA's Black Marble nighttime lights product suite. <a href="https://doi.org/10.1016/j.rse.2018.03.017">doi:10.1016/j.rse.2018.03.017</a></li>
+    <li>de Silva, V. &amp; Ghrist, R. (2007). Coverage in sensor networks via persistent homology. <a href="https://doi.org/10.2140/agt.2007.7.339">doi:10.2140/agt.2007.7.339</a></li>
+    <li>Chan, J. M., Carlsson, G. &amp; Rabadan, R. (2013). Topology of viral evolution. <a href="https://doi.org/10.1073/pnas.1313480110">doi:10.1073/pnas.1313480110</a></li>
+    <li>Tian, W. et al. (2018). CASTp 3.0: computed atlas of surface topography of proteins. <a href="https://doi.org/10.1093/nar/gky473">doi:10.1093/nar/gky473</a></li>
+    <li>Cang, Z. &amp; Wei, G.-W. (2017). TopologyNet: topology based deep convolutional and multi-task neural networks for biomolecular property predictions. <a href="https://doi.org/10.1371/journal.pcbi.1005690">doi:10.1371/journal.pcbi.1005690</a></li>
+  </ol>
+</section>
+</main>
+
+<footer class="next">
+  Previous: <a href="../mood/index.html">What Music Does to Us</a>.<br>
+  Coming next in Topology &amp; Geometry: curved space, from GPS satellites to the wiring of the brain.<br>
+  Part of <a href="../index.html">Math in Motion</a>. The code that made this video and these instruments is <a id="repo-link" href="#">on GitHub</a>.
+</footer>
+
+<script src="../shared/mim.js"></script>
+<script defer src="../shared/katex/katex.min.js"
+  onload="document.querySelectorAll('.tex,.texd').forEach(function(el){try{katex.render(el.textContent,el,{displayMode:el.classList.contains('texd'),throwOnError:false});}catch(e){}})"></script>
+<script>
+const REPO_URL = "https://github.com/pratikrelekar/math-in-motion";   // edit if your repo lives elsewhere
+document.getElementById("repo-link").href = REPO_URL;
+
+(function () {
+  const { Plot, C, slider, rng, whileVisible, onResize, TAU } = MIM;
+  MIM.guardVideo(document.querySelector(".video video"));
+  const COL = { edge: "#58C4DD", fill: "rgba(92,208,179,0.22)", b0: "#58C4DD", b1: "#F2D43D" };
+
+  // ------------------------------------------------------------ the maths (same as common/topology.py)
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  /** Clear a plot and give it equal scales on both axes, showing at least [-half, half] each way. */
+  function square(p, half) {
+    p.clear();
+    const a = (p.w - p.pad.l - p.pad.r) / (p.h - p.pad.t - p.pad.b);
+    if (a >= 1) { p.x = [-half * a, half * a]; p.y = [-half, half]; } else { p.x = [-half, half]; p.y = [-half / a, half / a]; }
+    return p;
+  }
+  function persistence(P, maxEps) {
+    const n = P.length, S = [];
+    for (let i = 0; i < n; i++) S.push({ v: [i], f: 0 });
+    const D = P.map((p) => P.map((q) => dist(p, q)));
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (D[i][j] <= maxEps) S.push({ v: [i, j], f: D[i][j] });
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (D[i][j] > maxEps) continue;
+      for (let k = j + 1; k < n; k++) if (D[i][k] <= maxEps && D[j][k] <= maxEps) S.push({ v: [i, j, k], f: Math.max(D[i][j], D[i][k], D[j][k]) }); }
+    S.sort((a, b) => a.f - b.f || a.v.length - b.v.length);
+    const idx = new Map(S.map((s, k) => [s.v.join(","), k]));
+    const faces = (v) => v.length === 1 ? [] : v.map((_, r) => v.filter((__, c) => c !== r).join(","));
+    const cols = S.map((s) => faces(s.v).map((key) => idx.get(key)).sort((a, b) => a - b));
+    const lowOf = new Map(), paired = new Set(), bars = { 0: [], 1: [] };
+    for (let j = 0; j < cols.length; j++) {
+      let col = cols[j];
+      while (col.length) {
+        const low = col[col.length - 1], k = lowOf.get(low);
+        if (k === undefined) break;
+        const other = cols[k], merged = []; let a = 0, b = 0;       // symmetric difference of two sorted lists (mod 2 add)
+        while (a < col.length || b < other.length) {
+          if (b >= other.length || (a < col.length && col[a] < other[b])) merged.push(col[a++]);
+          else if (a >= col.length || other[b] < col[a]) merged.push(other[b++]);
+          else { a++; b++; }
+        }
+        col = merged;
+      }
+      cols[j] = col;
+      if (col.length) {
+        const low = col[col.length - 1]; lowOf.set(low, j); paired.add(low); paired.add(j);
+        const dim = S[low].v.length - 1;
+        if (dim <= 1 && S[j].f > S[low].f) bars[dim].push([S[low].f, S[j].f]);
+      }
+    }
+    S.forEach((s, k) => { const dim = s.v.length - 1; if (dim <= 1 && !paired.has(k)) bars[dim].push([s.f, Infinity]); });
+    return bars;
+  }
+  const bettiAt = (bars, e) => [0, 1].map((k) => bars[k].filter(([b, d]) => b <= e && e < d).length);
+  function rank2(cols, nrows) {                            // rank over Z/2 of a 0/1 matrix given as column lists
+    const piv = new Map(); let r = 0;
+    for (const c0 of cols) {
+      let c = new Set(c0);
+      while (c.size) { const low = Math.max(...c); if (!piv.has(low)) { piv.set(low, c); r++; break; } for (const x of piv.get(low)) c.has(x) ? c.delete(x) : c.add(x); }
+    }
+    return r;
+  }
+
+  function drawComplex(p, P, eps, { balls = false, cover = 0 } = {}) {
+    const g = p.g, n = P.length;
+    if (cover) { g.save(); g.fillStyle = "rgba(92,208,179,0.16)"; for (const q of P) { g.beginPath(); g.arc(p.X(q[0]), p.Y(q[1]), Math.abs(p.X(cover) - p.X(0)), 0, TAU); g.fill(); } g.restore(); }
+    if (balls) { g.save(); g.fillStyle = "rgba(88,196,221,0.07)"; g.strokeStyle = "rgba(88,196,221,0.25)";
+      for (const q of P) { g.beginPath(); g.arc(p.X(q[0]), p.Y(q[1]), Math.abs(p.X(eps / 2) - p.X(0)), 0, TAU); g.fill(); g.stroke(); } g.restore(); }
+    g.save(); g.fillStyle = COL.fill;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (dist(P[i], P[j]) > eps) continue;
+      for (let k = j + 1; k < n; k++) if (dist(P[i], P[k]) <= eps && dist(P[j], P[k]) <= eps) {
+        g.beginPath(); g.moveTo(p.X(P[i][0]), p.Y(P[i][1])); g.lineTo(p.X(P[j][0]), p.Y(P[j][1])); g.lineTo(p.X(P[k][0]), p.Y(P[k][1])); g.closePath(); g.fill(); } }
+    g.strokeStyle = COL.edge; g.globalAlpha = 0.85; g.lineWidth = 1.3; g.beginPath();
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (dist(P[i], P[j]) <= eps) { g.moveTo(p.X(P[i][0]), p.Y(P[i][1])); g.lineTo(p.X(P[j][0]), p.Y(P[j][1])); }
+    g.stroke(); g.restore();
+    g.save(); g.fillStyle = C.scopeInk; for (const q of P) { g.beginPath(); g.arc(p.X(q[0]), p.Y(q[1]), 3, 0, TAU); g.fill(); } g.restore();
+  }
+
+  // data sets
+  function dataset(kind, noise, seed = 7) {
+    const r = rng(seed), gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += r(); return (u - 3) / Math.sqrt(0.5); };
+    const pts = [];
+    const ring = (cx, cy, rad, m) => { for (let i = 0; i < m; i++) { const t = r() * TAU; pts.push([cx + rad * Math.cos(t) + noise * gauss(), cy + rad * Math.sin(t) + noise * gauss()]); } };
+    if (kind === "ring") ring(0, 0, 1, 36);
+    if (kind === "two") { ring(-1.0, 0, 0.55, 22); ring(1.0, 0, 0.55, 22); }
+    if (kind === "eight") { ring(0, 0.62, 0.6, 22); ring(0, -0.62, 0.6, 22); }
+    if (kind === "blobs") for (const [cx, cy] of [[-0.9, -0.5], [0.9, -0.5], [0, 0.9]]) for (let i = 0; i < 13; i++) pts.push([cx + (0.12 + noise) * gauss(), cy + (0.12 + noise) * gauss()]);
+    if (kind === "noise") for (let i = 0; i < 40; i++) pts.push([(r() * 2 - 1) * 1.3, (r() * 2 - 1) * 1.3]);
+    return pts;
+  }
+
+  window.MIM_TOPO = { persistence, bettiAt, dataset };       // handy for checking in the browser console
+
+  // ------------------------------------------------------------ hero
+  (function hero() {
+    const cv = document.getElementById("hero"), g = cv.getContext("2d");
+    const r = rng(3), pts = []; for (let i = 0; i < 34; i++) { const t = r() * TAU; pts.push([Math.cos(t) + 0.08 * (r() - 0.5), Math.sin(t) * 0.8 + 0.08 * (r() - 0.5)]); }
+    let e = 0.2, target = 0.2;
+    function draw() {
+      const dpr = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+      cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+      const sc = Math.min(w / 3.2, h / 2.1), X = (x) => w / 2 + x * sc, Y = (y) => h / 2 - y * sc, n = pts.length;
+      g.fillStyle = ink; g.globalAlpha = 0.06;
+      for (const p of pts) { g.beginPath(); g.arc(X(p[0]), Y(p[1]), e / 2 * sc, 0, TAU); g.fill(); }
+      g.globalAlpha = 0.14;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (dist(pts[i], pts[j]) > e) continue;
+        for (let k = j + 1; k < n; k++) if (dist(pts[i], pts[k]) <= e && dist(pts[j], pts[k]) <= e) { g.beginPath(); g.moveTo(X(pts[i][0]), Y(pts[i][1])); g.lineTo(X(pts[j][0]), Y(pts[j][1])); g.lineTo(X(pts[k][0]), Y(pts[k][1])); g.fill(); } }
+      g.globalAlpha = 0.7; g.strokeStyle = ink; g.lineWidth = 1.4; g.beginPath();
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (dist(pts[i], pts[j]) <= e) { g.moveTo(X(pts[i][0]), Y(pts[i][1])); g.lineTo(X(pts[j][0]), Y(pts[j][1])); }
+      g.stroke(); g.globalAlpha = 1;
+      for (const p of pts) { g.beginPath(); g.arc(X(p[0]), Y(p[1]), 3.2, 0, TAU); g.fill(); }
+    }
+    const setFrom = (ev) => { const b = cv.getBoundingClientRect(); target = 0.05 + 1.6 * Math.max(0, Math.min(1, (ev.clientX - b.left) / b.width)); };
+    cv.addEventListener("pointermove", setFrom); cv.addEventListener("pointerdown", setFrom);
+    if (MIM.reduceMotion()) { draw(); cv.addEventListener("pointermove", () => { e = target; draw(); }); onResize(draw); return; }
+    whileVisible(cv, (dt) => { if (Math.abs(target - e) > 0.002) { e += (target - e) * Math.min(1, dt * 4); draw(); } });
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 1. Euler counter
+  (function euler() {
+    const p = new Plot(document.getElementById("eu-draw"), { x: [-1.6, 1.6], y: [-1.25, 1.25], pad: { l: 8, r: 8, t: 8, b: 8 } });
+    const read = document.getElementById("eu-read");
+    const SH = {
+      tet: { V: [[0, 1], [-0.95, -0.7], [0.95, -0.7], [0, -0.15]], E: [[0, 1], [1, 2], [2, 0], [3, 0], [3, 1], [3, 2]], F: 4, b: [1, 0, 1] },
+      cube: { V: [[-1, -1], [1, -1], [1, 1], [-1, 1], [-0.42, -0.42], [0.42, -0.42], [0.42, 0.42], [-0.42, 0.42]],
+        E: [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]], F: 6, b: [1, 0, 1] },
+      oct: { V: [[0, 1.1], [-1, -0.62], [1, -0.62], [0, -0.3], [0.32, 0.25], [-0.32, 0.25]],
+        E: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3], [0, 4], [0, 5], [1, 5], [1, 3], [2, 3], [2, 4]], F: 8, b: [1, 0, 1] },
+    };
+    let shape = "tet";
+    function drawTorus() {
+      const m = 3, s = 0.7, o = [-1.05, -1.05], P = (i, j) => [o[0] + j * s, o[1] + i * s], g = p.g;
+      g.save(); g.fillStyle = "rgba(92,208,179,0.16)";
+      for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) { const a = P(i, j), b = P(i + 1, j), c = P(i, j + 1), d = P(i + 1, j + 1);
+        for (const tri of [[a, c, d], [a, b, d]]) { g.beginPath(); tri.forEach((q, k) => k ? g.lineTo(p.X(q[0]), p.Y(q[1])) : g.moveTo(p.X(q[0]), p.Y(q[1]))); g.closePath(); g.fill(); } }
+      g.strokeStyle = COL.edge; g.lineWidth = 1.6; g.beginPath();
+      for (let i = 0; i <= m; i++) { g.moveTo(p.X(P(i, 0)[0]), p.Y(P(i, 0)[1])); g.lineTo(p.X(P(i, m)[0]), p.Y(P(i, m)[1])); g.moveTo(p.X(P(0, i)[0]), p.Y(P(0, i)[1])); g.lineTo(p.X(P(m, i)[0]), p.Y(P(m, i)[1])); }
+      for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) { g.moveTo(p.X(P(i, j)[0]), p.Y(P(i, j)[1])); g.lineTo(p.X(P(i + 1, j + 1)[0]), p.Y(P(i + 1, j + 1)[1])); }
+      g.stroke();
+      const arrow = (x0, y0, x1, y1, col) => { g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(p.X(x0), p.Y(y0)); g.lineTo(p.X(x1), p.Y(y1)); g.stroke();
+        const a = Math.atan2(p.Y(y1) - p.Y(y0), p.X(x1) - p.X(x0)); g.beginPath(); g.moveTo(p.X(x1), p.Y(y1)); g.lineTo(p.X(x1) - 8 * Math.cos(a - 0.4), p.Y(y1) - 8 * Math.sin(a - 0.4)); g.lineTo(p.X(x1) - 8 * Math.cos(a + 0.4), p.Y(y1) - 8 * Math.sin(a + 0.4)); g.closePath(); g.fill(); };
+      for (const y of [-1.2, 1.2]) arrow(-0.9, y, 0.9, y, C.signal);
+      for (const x of [-1.2, 1.2]) arrow(x, -0.9, x, 0.9, "#E8829B");
+      g.restore();
+    }
+    function draw() {
+      square(p, 1.3);
+      let V, E, F, b;
+      if (shape === "torus") { drawTorus(); V = 9; E = 27; F = 18; b = [1, 2, 1]; }
+      else {
+        const S = SH[shape], g = p.g; g.save(); g.strokeStyle = COL.edge; g.lineWidth = 2; g.beginPath();
+        for (const [a, c] of S.E) { g.moveTo(p.X(S.V[a][0]), p.Y(S.V[a][1])); g.lineTo(p.X(S.V[c][0]), p.Y(S.V[c][1])); } g.stroke(); g.restore();
+        S.V.forEach((v) => p.dot(v[0], v[1], 5, COL.b0));
+        V = S.V.length; E = S.E.length; F = S.F; b = S.b;
+      }
+      read.innerHTML = `<p>V = <b>${V}</b> &nbsp; E = <b>${E}</b> &nbsp; F = <b>${F}</b></p>` +
+        `<p>V − E + F = ${V} − ${E} + ${F} = <b>${V - E + F}</b></p>` +
+        `<p>b₀ − b₁ + b₂ = ${b[0]} − ${b[1]} + ${b[2]} = <b>${b[0] - b[1] + b[2]}</b></p>` +
+        `<p style="color:var(--scope-dim)">${shape === "torus" ? "one piece, two loops (around the tube and through the hole), one hollow" : "one piece, no loops, one hollow inside"}</p>`;
+    }
+    document.querySelectorAll("#w-euler .seg button").forEach((bt) => bt.addEventListener("click", () => {
+      shape = bt.dataset.s; document.querySelectorAll("#w-euler .seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === bt))); draw(); }));
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 3. boundary matrices
+  (function boundary() {
+    const V = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const ALL_E = [[0, 1], [1, 2], [2, 3], [0, 3], [0, 2]];          // e0..e4
+    const ALL_T = [[0, 1, 2], [0, 2, 3]];                              // t0, t1
+    const tEdges = [[0, 1, 4], [4, 2, 3]];
+    const p = new Plot(document.getElementById("bd-draw"), { x: [-1.7, 1.7], y: [-1.5, 1.5], pad: { l: 6, r: 6, t: 6, b: 6 } });
+    const box = { e4: document.getElementById("bd-e4"), t0: document.getElementById("bd-t0"), t1: document.getElementById("bd-t1"), e3: document.getElementById("bd-e3") };
+    Object.values(box).forEach((b) => b.addEventListener("change", update));
+    function update() {
+      const eOn = [true, true, true, box.e3.checked, box.e4.checked];
+      for (const [k, key] of [[0, "t0"], [1, "t1"]]) { const ok = tEdges[k].every((e) => eOn[e]); box[key].disabled = !ok; if (!ok) box[key].checked = false; }
+      const tOn = [box.t0.checked, box.t1.checked];
+      const Es = ALL_E.map((e, k) => k).filter((k) => eOn[k]), Ts = [0, 1].filter((k) => tOn[k]);
+      // drawing
+      square(p, 1.5); const g = p.g;
+      Ts.forEach((k) => { const t = ALL_T[k]; g.save(); g.fillStyle = "rgba(92,208,179,0.3)"; g.beginPath(); t.forEach((v, i) => i ? g.lineTo(p.X(V[v][0]), p.Y(V[v][1])) : g.moveTo(p.X(V[v][0]), p.Y(V[v][1]))); g.closePath(); g.fill(); g.restore();
+        const cx = t.reduce((s, v) => s + V[v][0], 0) / 3, cy = t.reduce((s, v) => s + V[v][1], 0) / 3; p.text(`t${k}`, cx, cy, { color: C.pos, size: 13, align: "center" }); });
+      Es.forEach((k) => { const [a, b] = ALL_E[k]; p.line([V[a][0], V[b][0]], [V[a][1], V[b][1]], COL.edge, 3);
+        const mx = (V[a][0] + V[b][0]) / 2, my = (V[a][1] + V[b][1]) / 2; p.text(`e${k}`, mx + (k === 4 ? -0.18 : 0) + (mx === 0 ? 0 : Math.sign(mx) * 0.2), my + (my === 0 ? 0 : Math.sign(my) * 0.2) + (k === 4 ? 0.15 : 0), { color: COL.edge, size: 13, align: "center", base: "middle" }); });
+      V.forEach((v, i) => { p.dot(v[0], v[1], 6, COL.b0); p.text(`v${i}`, v[0] * 1.17, v[1] * 1.17, { color: COL.b0, size: 13, align: "center", base: "middle" }); });
+      // matrices
+      const m1 = Es.map((k) => ALL_E[k]), cols1 = m1.map((e) => e.slice());
+      const cols2 = Ts.map((k) => tEdges[k].map((e) => Es.indexOf(e)));
+      const table = (el, rows, cols, colNames) => {
+        el.innerHTML = `<tr><th></th>${colNames.map((c) => `<th>${c}</th>`).join("")}</tr>` + rows.map((rn, i) => `<tr><th>${rn}</th>${cols.map((c) => c.includes(i) ? '<td class="one">1</td>' : '<td class="zero">0</td>').join("")}</tr>`).join("");
+      };
+      table(document.getElementById("bd-m1"), ["v0", "v1", "v2", "v3"], cols1, Es.map((k) => `e${k}`));
+      table(document.getElementById("bd-m2"), Es.map((k) => `e${k}`), cols2, Ts.map((k) => `t${k}`));
+      if (!Ts.length) document.getElementById("bd-m2").innerHTML = '<tr><td class="zero" style="width:auto">(no triangles: ∂₂ is empty)</td></tr>';
+      const r1 = rank2(cols1, 4), r2 = rank2(cols2, Es.length), b0 = 4 - r1, ker1 = Es.length - r1, b1 = ker1 - r2;
+      document.getElementById("bd-calc").innerHTML =
+        `rank ∂₁ = ${r1}, so b₀ = V − rank ∂₁ = 4 − ${r1} = <b>${b0}</b><br>` +
+        `dim ker ∂₁ = E − rank ∂₁ = ${Es.length} − ${r1} = ${ker1} cycle${ker1 === 1 ? "" : "s"}<br>` +
+        `rank ∂₂ = ${r2}, so b₁ = ${ker1} − ${r2} = <b>${b1}</b> loop${b1 === 1 ? "" : "s"}`;
+    }
+    update(); onResize(update);
+  })();
+
+  // ------------------------------------------------------------ 4. Rips + barcode
+  (function ripsWidget() {
+    const MAXE = 2.0;
+    const pd = new Plot(document.getElementById("rp-draw"), { x: [-1.9, 1.9], y: [-1.9, 1.9], pad: { l: 6, r: 6, t: 6, b: 6 } });
+    const pb = new Plot(document.getElementById("rp-bars"), { x: [0, MAXE], y: [0, 1], pad: { l: 10, r: 18, t: 8, b: 22 } });
+    const sel = document.getElementById("rp-data"), balls = document.getElementById("rp-balls");
+    let pts = [], bars = { 0: [], 1: [] };
+    const EPS = slider("rp-eps", { map: (v) => v / 100, fmt: (v) => v.toFixed(2), onInput: draw });
+    const NOISE = slider("rp-noise", { map: (v) => v / 100, fmt: (v) => v.toFixed(2), onInput: () => { regen(); } });
+    function recompute() { bars = persistence(pts, MAXE * 1.15); draw(); }
+    function regen() { pts = dataset(sel.value, NOISE.value); recompute(); }
+    function draw() {
+      const e = EPS.value;
+      square(pd, 1.85); drawComplex(pd, pts, e, { balls: balls.checked });
+      pb.clear().axes({ xTicks: [0, 0.5, 1, 1.5, 2].map((v) => [v, `${v}`]) });
+      const h0 = bars[0].slice().sort((a, b) => Math.min(b[1], 9) - Math.min(a[1], 9)), h1 = bars[1].slice().sort((a, b) => a[0] - b[0]);
+      const n0 = h0.length, n1 = Math.max(1, h1.length), y0 = (k) => 0.97 - 0.6 * k / Math.max(1, n0 - 1), y1 = (k) => 0.3 - 0.27 * k / Math.max(1, n1 - 1);
+      h0.forEach(([b, d], k) => pb.line([b, Math.min(d, MAXE)], [y0(k), y0(k)], C.probe, 1.6, b <= e && e < d ? 1 : 0.35));
+      h1.forEach(([b, d], k) => pb.line([b, Math.min(d, MAXE)], [y1(k), y1(k)], C.signal, 3.2, b <= e && e < d ? 1 : 0.35));
+      pb.vline(e, C.scopeInk, [4, 4], 1.2, 0.8);
+      const [b0, b1] = bettiAt(bars, e);
+      document.getElementById("rp-b0").textContent = b0; document.getElementById("rp-b1").textContent = b1;
+    }
+    sel.addEventListener("change", regen); balls.addEventListener("change", draw);
+    document.getElementById("rp-draw").addEventListener("click", (ev) => {
+      const r = ev.currentTarget.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      const X = pd.x[0] + (x - pd.pad.l) / (pd.w - pd.pad.l - pd.pad.r) * (pd.x[1] - pd.x[0]);
+      const Y = pd.y[0] + (pd.h - pd.pad.b - y) / (pd.h - pd.pad.t - pd.pad.b) * (pd.y[1] - pd.y[0]);
+      if (pts.length < 70) { pts.push([X, Y]); recompute(); }
+    });
+    regen(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ images: thresholds, cubical complexes, Betti curves
+  const N8 = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]], N4 = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  function countComponents(mask, H, W, nbrs) {             // flood fill; mask is a Uint8Array of H*W
+    const seen = new Uint8Array(H * W), stack = []; let n = 0;
+    for (let s = 0; s < H * W; s++) {
+      if (!mask[s] || seen[s]) continue;
+      n++; seen[s] = 1; stack.push(s);
+      while (stack.length) {
+        const c = stack.pop(), i = (c / W) | 0, j = c % W;
+        for (const [di, dj] of nbrs) {
+          const x = i + di, y = j + dj, k = x * W + y;
+          if (x >= 0 && x < H && y >= 0 && y < W && mask[k] && !seen[k]) { seen[k] = 1; stack.push(k); }
+        }
+      }
+    }
+    return n;
+  }
+  /** [b0, b1] of {I >= eps}: light joins through corners (8), darkness through edges (4) unless wrong = true. */
+  function bettiImage(img, H, W, eps, wrong = false) {
+    const lit = new Uint8Array(H * W), dark = new Uint8Array((H + 2) * (W + 2)).fill(1);
+    for (let k = 0; k < H * W; k++) if (img[k] >= eps) { lit[k] = 1; dark[((k / W | 0) + 1) * (W + 2) + (k % W) + 1] = 0; }
+    const b0 = countComponents(lit, H, W, N8);
+    const b1 = countComponents(dark, H + 2, W + 2, wrong ? N8 : N4) - 1;    // the dark frame is the outside
+    return [b0, b1];
+  }
+  function eulerImage(img, H, W, eps) {                      // V - E + F of the union of closed squares
+    const on = (i, j) => i >= 0 && i < H && j >= 0 && j < W && img[i * W + j] >= eps;
+    let V = 0, E = 0, F = 0;
+    for (let i = 0; i <= H; i++) for (let j = 0; j <= W; j++) {
+      if (on(i, j)) F++;
+      if (on(i - 1, j - 1) || on(i - 1, j) || on(i, j - 1) || on(i, j)) V++;
+      if (j < W && (on(i - 1, j) || on(i, j))) E++;           // horizontal side above row i
+      if (i < H && (on(i, j - 1) || on(i, j))) E++;           // vertical side left of column j
+    }
+    return V - E + F;
+  }
+  const RAMP = ["#1d2140", "#4b2a7a", "#a63a6b", "#e0703a", "#f7c25a", "#fff4cf"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  function ramp(v) {
+    const t = Math.pow(Math.min(1, Math.max(0, v)), 0.6) * (RAMP.length - 1), k = Math.min(RAMP.length - 2, Math.floor(t)), f = t - k;
+    return RAMP[k].map((c, i) => Math.round(c + (RAMP[k + 1][i] - c) * f));
+  }
+  /** An invented night image (no real place); the same recipe as night_lights() in common/topology.py. */
+  function nightImage(kind, n = 56, seed = 7, towns = 11) {
+    const r = rng(seed), img = new Float32Array(n * n);
+    const add = (cx, cy, s, h) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const x = j / (n - 1), y = 1 - i / (n - 1); img[i * n + j] += h * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * s * s)); } };
+    const cut = (cx, cy, rad) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const x = j / (n - 1), y = 1 - i / (n - 1); if (Math.hypot(x - cx, y - cy) < rad) img[i * n + j] = 0; } };
+    const scatter = (m, lo, hi, avoid) => { const pts = []; let tries = 0;
+      while (pts.length < m && tries++ < 5000) { const p = [0.06 + 0.88 * r(), 0.06 + 0.88 * r()];
+        if (avoid(p) && pts.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > Math.min(0.12, 0.5 / Math.sqrt(m)))) pts.push(p); }
+      pts.forEach((p) => add(p[0], p[1], 0.016, lo + (hi - lo) * r())); };
+    if (kind === "city") {
+      const cx = 0.40, cy = 0.52;
+      add(cx, cy, 0.17, 0.20);
+      for (let k = 0; k < 6; k++) { const a = TAU * k / 6 + 0.3; add(cx + 0.15 * Math.cos(a), cy + 0.15 * Math.sin(a), 0.036, 0.30); }
+      [[0, 0, 0.45], [0.035, 0.02, 0.38], [-0.03, -0.025, 0.36]].forEach(([dx, dy, h]) => add(cx + dx, cy + dy, 0.022, h));
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const x = j / (n - 1), y = 1 - i / (n - 1), rr = Math.hypot(x - 0.66, y - 0.70);
+        img[i * n + j] += 0.36 * Math.exp(-((rr - 0.075) ** 2) / (2 * 0.016 ** 2));
+      }
+      cut(0.66, 0.70, 0.055); cut(0.24, 0.38, 0.04);
+      scatter(towns, 0.10, 0.22, (p) => Math.hypot(p[0] - cx, p[1] - cy) > 0.33 && Math.hypot(p[0] - 0.66, p[1] - 0.70) > 0.2);
+      add(0.851, 0.149, 0.013, 0.95);
+    } else if (kind === "towns") scatter(18, 0.08, 0.30, () => true);
+    else if (kind === "site") add(0.5, 0.5, 0.05, 0.95);
+    for (let k = 0; k < n * n; k++) img[k] = Math.min(1, Math.max(0, img[k]));
+    return { img, H: n, W: n, add: (x, y, s, h) => { add(x, y, s, h); for (let k = 0; k < n * n; k++) img[k] = Math.min(1, img[k]); } };
+  }
+  function drawImage(p, img, H, W, eps) {
+    p.clear();
+    const g = p.g, side = Math.min(p.w, p.h), s = side / Math.max(H, W), ox = (p.w - s * W) / 2, oy = (p.h - s * H) / 2;
+    for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) {
+      const v = img[i * W + j], [R, G, B] = ramp(v), on = v >= eps;
+      g.fillStyle = on ? `rgb(${R},${G},${B})` : `rgba(${R},${G},${B},0.13)`;
+      g.fillRect(ox + j * s, oy + i * s, Math.ceil(s), Math.ceil(s));
+    }
+    return { ox, oy, s };
+  }
+  const EGRID = Array.from({ length: 99 }, (_, k) => (k + 1) / 100);
+  window.MIM_TOPO.image = { nightImage, bettiImage, eulerImage };
+
+  (function bettiWidget() {
+    const pi = new Plot(document.getElementById("bt-img"), { pad: { l: 4, r: 4, t: 4, b: 4 } });
+    const pc = new Plot(document.getElementById("bt-curve"), { x: [0, 1], y: [0, 14], pad: { l: 26, r: 14, t: 10, b: 22 } });
+    const sel = document.getElementById("bt-data"), wrong = document.getElementById("bt-wrong");
+    let im, curves, geo;
+    const EPS = slider("bt-eps", { map: (v) => v / 100, fmt: (v) => v.toFixed(2), onInput: draw });
+    function recompute() {
+      const c = EGRID.map((e) => bettiImage(im.img, im.H, im.W, e, wrong.checked));
+      curves = [c.map((b) => b[0]), c.map((b) => b[1])]; draw();
+    }
+    function regen() { im = nightImage(sel.value); recompute(); }
+    function draw() {
+      const e = EPS.value;
+      geo = drawImage(pi, im.img, im.H, im.W, e);
+      const top = Math.max(4, Math.ceil(Math.max(...curves[0], ...curves[1]) / 4) * 4);
+      pc.y = [0, top * 1.08];
+      pc.clear().axes({ xTicks: [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => [v, v.toFixed(1)]) });
+      for (let v = 0; v <= top; v += top / 4) pc.text(String(v), 0, v, { color: C.scopeDim, dx: -6, align: "right", base: "middle", size: 10 });
+      const step = (ys) => { const xs = [], vs = []; EGRID.forEach((x, k) => { if (k) { xs.push(x); vs.push(ys[k - 1]); } xs.push(x); vs.push(ys[k]); }); return [xs, vs]; };
+      pc.line(...step(curves[0]), C.probe, 2.2);
+      pc.line(...step(curves[1]), C.signal, 2.2);
+      pc.vline(e, C.scopeInk, [4, 4], 1.2, 0.8);
+      const [b0, b1] = bettiImage(im.img, im.H, im.W, e, wrong.checked), chi = eulerImage(im.img, im.H, im.W, e);
+      document.getElementById("bt-b0").textContent = b0; document.getElementById("bt-b1").textContent = b1;
+      document.getElementById("bt-chi").textContent = chi;
+      document.getElementById("bt-check").textContent = chi === b0 - b1 ? "= b₀ − b₁ ✓" : `≠ b₀ − b₁ = ${b0 - b1} ✗`;
+    }
+    sel.addEventListener("change", regen); wrong.addEventListener("change", recompute);
+    document.getElementById("bt-img").addEventListener("click", (ev) => {
+      const rc = ev.currentTarget.getBoundingClientRect(), j = (ev.clientX - rc.left - geo.ox) / geo.s, i = (ev.clientY - rc.top - geo.oy) / geo.s;
+      if (i < 0 || j < 0 || i > im.H || j > im.W) return;
+      im.add(j / (im.W - 1), 1 - i / (im.H - 1), 0.016, 0.18); recompute();
+    });
+    regen(); onResize(draw);
+  })();
+
+  (function averageWidget() {
+    const n = 32, pa = new Plot(document.getElementById("av-a"), { pad: { l: 2, r: 2, t: 2, b: 2 } }), pb = new Plot(document.getElementById("av-b"), { pad: { l: 2, r: 2, t: 2, b: 2 } });
+    const ca = new Plot(document.getElementById("av-ca"), { x: [0, 1], y: [0, 1], pad: { l: 22, r: 10, t: 6, b: 20 } });
+    const cb = new Plot(document.getElementById("av-cb"), { x: [0, 1], y: [0, 1], pad: { l: 22, r: 10, t: 6, b: 20 } });
+    const gauss = (cx, cy, s, h, out) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const x = j / (n - 1), y = 1 - i / (n - 1); out[i * n + j] += h * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * s * s)); } };
+    const A = new Float32Array(n * n); gauss(0.5, 0.5, 0.045, 0.95, A);
+    const total = A.reduce((s, v) => s + v, 0);
+    const NT = slider("av-n", { map: (v) => v, fmt: (v) => String(v), onInput: draw });
+    const FL = slider("av-f", { map: (v) => v / 100, fmt: (v) => v.toFixed(2), onInput: draw });
+    function townsImage(m) {
+      const r = rng(4), B = new Float32Array(n * n), pts = []; let tries = 0;
+      while (pts.length < m && tries++ < 4000) { const p = [0.08 + 0.84 * r(), 0.08 + 0.84 * r()];
+        if (pts.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > Math.min(0.2, 0.55 / Math.sqrt(m)))) pts.push(p); }
+      pts.forEach((p) => gauss(p[0], p[1], 0.03, 0.8 + 0.4 * r(), B));
+      const k = total / B.reduce((s, v) => s + v, 0); for (let i = 0; i < B.length; i++) B[i] *= k;   // same total light as A
+      return B;
+    }
+    function draw() {
+      const B = townsImage(NT.value), f = FL.value;
+      const floor = (I) => I.map((v) => (v < f ? 0 : v));
+      const Af = floor(A), Bf = floor(B), mean = (I) => I.reduce((s, v) => s + v, 0) / I.length;
+      drawImage(pa, Af, n, n, 1e-9); drawImage(pb, Bf, n, n, 1e-9);
+      document.getElementById("av-ma").textContent = mean(Af).toFixed(4);
+      document.getElementById("av-mb").textContent = mean(Bf).toFixed(4);
+      document.getElementById("av-nt").textContent = NT.value;
+      const grid = Array.from({ length: 96 }, (_, k) => 0.005 + k / 100);
+      const top = Math.max(4, NT.value + 1);
+      [[ca, Af], [cb, Bf]].forEach(([p, I]) => {
+        const ys = grid.map((e) => bettiImage(I, n, n, Math.max(e, f + 1e-6))[0]);
+        p.y = [0, top]; p.clear().axes({ xTicks: [0, 0.5, 1].map((v) => [v, v.toFixed(1)]) });
+        p.text(String(top - 1), 0, top - 1, { color: C.scopeDim, dx: -5, align: "right", base: "middle", size: 10 });
+        p.line(grid, ys, C.probe, 2);
+        if (f > 0) p.vline(f, C.neg, [3, 3], 1.2, 0.9);
+      });
+      const just = Math.max(f, 0.02) + 1e-6;                  // just above the floor (and above the faint overlap of the towns' tails)
+      document.getElementById("av-pa").textContent = bettiImage(Af, n, n, just)[0];
+      document.getElementById("av-pb").textContent = bettiImage(Bf, n, n, just)[0];
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ sensors
+  (function sensors() {
+    const p = new Plot(document.getElementById("sn-draw"), { x: [-1.15, 1.15], y: [-1.15, 1.15], pad: { l: 6, r: 6, t: 6, b: 6 } });
+    let seed = 13, inner = [];
+    const N = slider("sn-n", { map: (v) => +v, fmt: (v) => `${v}`, onInput: () => { regen(); } });
+    const R = slider("sn-r", { map: (v) => v / 100, fmt: (v) => v.toFixed(2), onInput: draw });
+    function regen() { const r = rng(seed); inner = []; for (let i = 0; i < N.value; i++) inner.push([(r() * 2 - 1) * 0.97, (r() * 2 - 1) * 0.97]); draw(); }
+    function fence(rs) {                       // sensors along the border, close enough to hear their neighbours
+      const k = Math.ceil(2 / (0.9 * rs)), f = [];
+      for (let i = 0; i < k; i++) { const s = -1 + 2 * i / k; f.push([s, -1], [1, s], [-s, 1], [-1, -s]); }
+      return f;
+    }
+    function draw() {
+      const rs = R.value, rc = rs / Math.sqrt(3), F = fence(rs), pts = F.concat(inner), nf = F.length, n = pts.length;
+      square(p, 1.12);
+      drawComplex(p, pts, rs, { cover: rc });
+      F.forEach((q) => p.dot(q[0], q[1], 4, C.signal));
+      // homology of the complex with the fence coned off (a virtual node joined to every fence sensor):
+      // a loop that survives is an unfilled region enclosed by the network, i.e. a possible blind spot
+      const E = [], T = [], cone = n;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (dist(pts[i], pts[j]) <= rs) E.push([i, j]);
+      for (let i = 0; i < nf; i++) E.push([i, cone]);
+      const eIdx = new Map(E.map((e, k) => [e.join(","), k]));
+      const key = (a, b) => (a < b ? `${a},${b}` : `${b},${a}`);
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (dist(pts[i], pts[j]) > rs) continue;
+        for (let k = j + 1; k < n; k++) if (dist(pts[i], pts[k]) <= rs && dist(pts[j], pts[k]) <= rs) T.push([eIdx.get(key(i, j)), eIdx.get(key(i, k)), eIdx.get(key(j, k))].sort((a, b) => a - b));
+        if (i < nf && j < nf) T.push([eIdx.get(key(i, j)), eIdx.get(key(i, cone)), eIdx.get(key(j, cone))].sort((a, b) => a - b)); }
+      const r1 = rank2(E, n + 1), r2 = rank2(T, E.length), b0 = n + 1 - r1, b1 = (E.length - r1) - r2;
+      let miss = 0, tot = 0; const g = p.g;
+      for (let x = -1 + rs; x <= 1 - rs + 1e-9; x += 0.02) for (let y = -1 + rs; y <= 1 - rs + 1e-9; y += 0.02) {
+        tot++; if (!pts.some((q) => dist(q, [x, y]) <= rc)) { miss++; g.save(); g.fillStyle = "rgba(252,98,85,0.6)"; g.fillRect(p.X(x) - 2, p.Y(y) - 2, 4, 4); g.restore(); } }
+      document.getElementById("sn-b1").textContent = b1 + (b0 > 1 ? ` (+ ${b0 - 1} cut-off sensor${b0 > 2 ? "s" : ""})` : "");
+      document.getElementById("sn-gap").textContent = tot ? `${(100 * miss / tot).toFixed(1)}%` : "–";
+    }
+    document.getElementById("sn-new").addEventListener("click", () => { seed++; regen(); });
+    document.getElementById("sn-draw").addEventListener("click", (ev) => {
+      const r = ev.currentTarget.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      inner.push([p.x[0] + (x - p.pad.l) / (p.w - p.pad.l - p.pad.r) * (p.x[1] - p.x[0]), p.y[0] + (p.h - p.pad.b - y) / (p.h - p.pad.t - p.pad.b) * (p.y[1] - p.y[0])]); draw();
+    });
+    regen(); onResize(draw);
+  })();
+})();
+</script>
+</body>
+</html>
