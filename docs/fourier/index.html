@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Fourier Transform · Math in Motion</title>
+<meta name="description" content="How a computer hears the notes hiding inside a sound. A five-minute video and hands-on interactive explainer.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-600.css">
+<link rel="stylesheet" href="../shared/mim.css">
+</head>
+<body>
+
+<nav class="topbar" aria-label="Lesson navigation">
+  <span class="crumbs"><a href="/">Pratik Relekar</a><span class="sep" aria-hidden="true">/</span><a href="../index.html">Math in Motion</a></span>
+  <a href="../metal/index.html">Next lesson: The Maths of Metal</a>
+</nav>
+
+<header class="hero">
+  <div class="wide">
+    <h1>The Fourier<br>Transform</h1>
+    <p class="dek">How a computer hears the notes hiding inside a sound, and why that lets us clean up recordings and shrink music files.</p>
+    <canvas class="hero-wave" id="hero" aria-label="A wave made of three pure tones, with its spectrum on the right. Move the pointer across it to mix in more tones."></canvas>
+    <p class="hero-hint">Move across the wave. On the left it is one pure tone; further right, more tones join in. The bars on the right are its Fourier transform: how much of each tone is inside.</p>
+  </div>
+</header>
+
+<figure class="video">
+  <video controls preload="metadata" playsinline poster="assets/poster.jpg">
+    <source src="videos/lesson-1-fourier.mp4" type="video/mp4">
+  </video>
+  <figcaption>The five-minute version. Every idea in it is something you can play with below.</figcaption>
+</figure>
+
+<main>
+<section class="col">
+  <h2>Sound is a wave of air pressure</h2>
+  <p>A speaker cone pushes and pulls on the air in front of it, squeezing the air molecules together and then letting them spread out. Plot the pressure along the way and you get a wave. How fast it wiggles is the <em>frequency</em>, measured in hertz (wiggles per second), and we hear it as pitch. How big the wiggle is, the <em>amplitude</em>, we hear as loudness.</p>
+</section>
+
+<figure class="inst" id="w-wave">
+  <div class="scope">
+    <p class="plot-label"><b>Air molecules</b> in front of a speaker</p>
+    <canvas id="wave-air" style="height:120px"></canvas>
+    <p class="plot-label"><b>Air pressure</b> along the way</p>
+    <canvas id="wave-p" style="height:120px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="wave-f">Pitch (frequency)</label><output for="wave-f"></output></div>
+      <input type="range" id="wave-f" min="0" max="1000" value="333"></div>
+    <div class="ctl"><div class="ctl-head"><label for="wave-a">Loudness (amplitude)</label><output for="wave-a"></output></div>
+      <input type="range" id="wave-a" min="5" max="100" value="55"></div>
+    <button class="btn" id="wave-play"><span class="ico"></span><span class="lbl">Play</span></button>
+  </div>
+  <figcaption>The wave on screen is slowed down a lot: at 220 Hz the real air moves back and forth 220 times every second.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>A chord is waves added together</h2>
+  <p>Play C, E and G at the same moment and the air doesn't carry three separate waves. At every instant their heights simply add up, and a microphone records just that one squiggle. Turn the notes on and off and watch the squiggle change.</p>
+</section>
+
+<figure class="inst" id="w-chord">
+  <div class="scope">
+    <div class="stack">
+      <p class="plot-label"><b>The notes</b>, each a pure wave (15 milliseconds shown)</p>
+      <canvas id="chord-notes" style="height:150px"></canvas>
+      <p class="plot-label"><b>What the microphone hears</b>: their sum</p>
+      <canvas id="chord-sum" style="height:150px"></canvas>
+    </div>
+  </div>
+  <div class="controls">
+    <label class="ctl check"><input type="checkbox" id="n0" checked> C 262 Hz</label>
+    <div class="ctl"><div class="ctl-head"><label for="a0">C loudness</label><output for="a0"></output></div><input type="range" id="a0" min="0" max="100" value="100"></div>
+    <label class="ctl check"><input type="checkbox" id="n1" checked> E 327 Hz</label>
+    <div class="ctl"><div class="ctl-head"><label for="a1">E loudness</label><output for="a1"></output></div><input type="range" id="a1" min="0" max="100" value="80"></div>
+    <label class="ctl check"><input type="checkbox" id="n2" checked> G 392 Hz</label>
+    <div class="ctl"><div class="ctl-head"><label for="a2">G loudness</label><output for="a2"></output></div><input type="range" id="a2" min="0" max="100" value="60"></div>
+    <button class="btn" id="chord-play"><span class="ico"></span><span class="lbl">Play chord</span></button>
+  </div>
+</figure>
+
+<section class="col">
+  <h2>The trick: multiply, then average</h2>
+  <p>How do we get the notes back out of the squiggle? Test it against one pure <em>test wave</em> at a time. Multiply the two together, point by point, and take the average.</p>
+  <p>If the test wave doesn't match anything in the sound, the products are positive as often as negative, and the average is about zero. If it matches a note, the two rise and fall together, the products stay positive, and the average jumps. Write that average down as a <em>match score</em> for every frequency, and the spikes tell you which notes are inside, and how loud each one is.</p>
+</section>
+
+<figure class="inst" id="w-detect">
+  <div class="scope">
+    <div class="grid2">
+      <div class="stack">
+        <p class="plot-label"><b>The squiggle</b> (our chord)</p>
+        <canvas id="d-sig" style="height:92px"></canvas>
+        <p class="plot-label"><b>Test wave</b> at <span id="d-f-label" class="num">65 Hz</span></p>
+        <canvas id="d-probe" style="height:92px"></canvas>
+        <p class="plot-label"><b>Squiggle × test wave</b>, with its average (dashed)</p>
+        <canvas id="d-prod" style="height:110px"></canvas>
+      </div>
+      <div class="stack">
+        <p class="plot-label"><b>Match score</b> for every test frequency (Hz)</p>
+        <canvas id="d-spec" class="tall" style="height:300px"></canvas>
+        <p><span class="key"><i style="background:var(--pos)"></i>adds to the average</span><span class="key"><i style="background:var(--neg)"></i>takes away</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="d-f">Test frequency</label><output for="d-f"></output></div>
+      <input type="range" id="d-f" min="0" max="523" step="0.5" value="65"></div>
+    <button class="btn" id="d-sweep"><span class="ico"></span><span class="lbl">Sweep</span></button>
+    <p class="readout">Match score <strong id="d-score" class="num">0.00</strong></p>
+  </div>
+  <figcaption>The bright line is the score you have written down so far; the faint line shows where it will go.</figcaption>
+</figure>
+
+<section class="col">
+  <p>Written as maths, this multiply-then-average recipe is the Fourier transform:</p>
+  <p class="formula"><span class="math">ŝ(f) = ∫ s(t) e<sup>−2πift</sup> dt</span></p>
+  <p>Here <span class="math">s(t)</span> is the sound, the <span class="math">e<sup>−2πift</sup></span> part is the test wave, and the integral is the "add it all up" step. One detail is worth seeing for yourself: why the test wave is written with <span class="math">e</span> and <span class="math">i</span> instead of a plain cosine.</p>
+</section>
+
+<figure class="inst" id="w-shift">
+  <div class="scope">
+    <p class="plot-label"><b>Match score</b> by test frequency (Hz): sine and cosine together (bright) vs a cosine alone (dashed)</p>
+    <canvas id="s-spec" style="height:220px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="s-shift">Shift the chord in time</label><output for="s-shift"></output></div>
+      <input type="range" id="s-shift" min="0" max="100" value="0"></div>
+    <p class="readout">C note found: <strong id="s-full" class="num">1.00</strong> with sine + cosine, <strong id="s-cos" class="num">1.00</strong> with a cosine alone</p>
+  </div>
+  <figcaption>Shift the chord and the cosine-only test misses the notes whenever their peaks don't line up with the cosine's. Testing with a cosine and a sine together, which is exactly what <span class="math">e<sup>−2πift</sup></span> packs into one symbol, finds every note however it is shifted.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>Use it: clean up a recording</h2>
+  <p>Here is one sung note, a neat repeating shape, plus two problems every recording engineer knows: a 50 Hz hum from the mains electricity, which makes the whole wave roll up and down, and hiss from the electronics, the fuzz. In time they are hopelessly tangled. In the spectrum, each sits in its own place.</p>
+  <p>So we draw an EQ curve over the spectrum: cut below the note to remove the hum, cut above it to remove the hiss, and transform back. Press play and move the sliders while you listen.</p>
+</section>
+
+<figure class="inst" id="w-eq">
+  <div class="scope">
+    <p class="plot-label"><b>The recording</b> (40 milliseconds)</p>
+    <canvas id="eq-wave" style="height:130px"></canvas>
+    <p class="plot-label"><b>Its spectrum</b>, and the EQ curve (white) multiplying it</p>
+    <canvas id="eq-spec" style="height:170px"></canvas>
+    <p><span class="key"><i style="background:var(--signal)"></i>the note</span><span class="key"><i style="background:var(--neg)"></i>hum</span><span class="key"><i style="background:var(--violet)"></i>hiss</span></p>
+  </div>
+  <div class="controls">
+    <label class="ctl check"><input type="checkbox" id="eq-hum" checked> Hum</label>
+    <label class="ctl check"><input type="checkbox" id="eq-hiss" checked> Hiss</label>
+    <div class="ctl"><div class="ctl-head"><label for="eq-lo">Cut below</label><output for="eq-lo"></output></div>
+      <input type="range" id="eq-lo" min="0" max="1000" value="0"></div>
+    <div class="ctl"><div class="ctl-head"><label for="eq-hi">Cut above</label><output for="eq-hi"></output></div>
+      <input type="range" id="eq-hi" min="0" max="1000" value="1000"></div>
+    <button class="btn" id="eq-play"><span class="ico"></span><span class="lbl">Play</span></button>
+  </div>
+  <figcaption>Try cutting below about 200 Hz and above about 1.5 kHz. That is what the noise-removal tools in studios, phone calls and podcast apps do, just with smarter curves.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>Use it: shrink a music file</h2>
+  <p>A sound file stores over 44,000 numbers for every second of sound. But in the spectrum, most of the bars are tiny: they barely change what you hear. Keep only the big ones and you can describe almost the same sound with far fewer numbers. Push it too far, though, and you can hear the difference.</p>
+</section>
+
+<figure class="inst" id="w-comp">
+  <div class="scope">
+    <p class="plot-label"><b>The wave</b>: original (grey) and rebuilt from the bars you keep (yellow), 20 milliseconds</p>
+    <canvas id="c-wave" style="height:130px"></canvas>
+    <p class="plot-label"><b>The spectrum</b>: kept bars in yellow, dropped bars in grey</p>
+    <canvas id="c-spec" style="height:160px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="c-th">Keep bars taller than</label><output for="c-th"></output></div>
+      <input type="range" id="c-th" min="0" max="350" value="0"></div>
+    <p class="readout">Numbers stored: <strong id="c-kept" class="num">87</strong> of 87</p>
+    <div class="btns">
+      <button class="btn" id="c-play"><span class="ico"></span><span class="lbl">Play kept bars</span></button>
+      <button class="btn ghost" id="c-orig"><span class="ico"></span><span class="lbl">Play original</span></button>
+    </div>
+  </div>
+  <figcaption>Real formats such as MP3 and AAC use a cousin of the Fourier transform on tiny slices of a song, plus a model of what human ears can't notice, to make files about ten times smaller than a CD.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>What to take away</h2>
+  <p>Any sound is a sum of pure waves. The Fourier transform un-mixes them by testing each frequency: multiply, then average. And once a sound is split into frequencies, fixing it, shaping it or shrinking it is as easy as moving a slider.</p>
+</section>
+</main>
+
+<footer class="next">
+  Next: <a href="../metal/index.html">The Maths of Metal</a>, where the same idea explains distortion, power chords and speaker cabinets.<br>
+  Part of <a href="../index.html">Math in Motion</a>. The code that made these videos and widgets is <a id="repo-link" href="#">on GitHub</a>.
+</footer>
+
+<script src="../shared/mim.js"></script>
+<script>
+const REPO_URL = "https://github.com/pratikrelekar/math-in-motion";   // edit if your repo lives elsewhere
+document.getElementById("repo-link").href = REPO_URL;
+
+(function () {
+  const { Plot, C, slider, logMap, logInv, linspace, playButton, audio, out, bufferFrom, rng, biquadMag, biquadRun, whileVisible, onResize, TAU } = MIM;
+  MIM.guardVideo(document.querySelector(".video video"));
+
+  // ------------------------------------------------------------ hero: wave + spectrum
+  (function hero() {
+    const cv = document.getElementById("hero"), g = cv.getContext("2d");
+    let mix = 0.15, target = 0.15, phase = 0;
+    const comps = [{ k: 2, a: 1 }, { k: 3, a: 0.75 }, { k: 5, a: 0.55 }, { k: 7, a: 0.4 }];
+    function amps(m) { return comps.map((c, i) => (i === 0 ? 1 : Math.max(0, Math.min(1, m * comps.length - i + 0.6)) * c.a)); }
+    function draw() {
+      const dpr = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+      cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+      const waveW = w * 0.74, specX = w * 0.8, specW = w * 0.2, mid = h / 2, A = amps(mix), norm = A.reduce((s, v) => s + v, 0);
+      g.lineWidth = 1.2; g.strokeStyle = ink;
+      for (let ci = 0; ci < comps.length; ci++) {               // faint components
+        if (A[ci] < 0.02) continue;
+        g.globalAlpha = 0.16; g.beginPath();
+        for (let x = 0; x <= waveW; x += 3) { const y = mid - (h * 0.4 * A[ci] / norm) * Math.sin(TAU * comps[ci].k * x / waveW + phase * comps[ci].k); x ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.stroke();
+      }
+      g.globalAlpha = 1; g.lineWidth = 3; g.beginPath();        // the sum
+      for (let x = 0; x <= waveW; x += 2) {
+        let s = 0; for (let ci = 0; ci < comps.length; ci++) s += A[ci] * Math.sin(TAU * comps[ci].k * x / waveW + phase * comps[ci].k);
+        const y = mid - (h * 0.42 / norm) * s; x ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+      const bw = specW / (comps.length * 1.8);                   // its spectrum
+      g.fillStyle = ink;
+      comps.forEach((c, i) => { const bh = (h * 0.8) * A[i]; const x = specX + i * bw * 1.8; g.fillRect(x, h - bh - 18, bw, bh); });
+      g.font = "500 12px Inter, system-ui, sans-serif"; g.fillStyle = ink; g.globalAlpha = 0.65;
+      g.fillText("its spectrum", specX, h - 2); g.globalAlpha = 1;
+      g.strokeStyle = ink; g.globalAlpha = 0.25; g.lineWidth = 1; g.beginPath(); g.moveTo(specX - 4, h - 17.5); g.lineTo(w, h - 17.5); g.stroke(); g.globalAlpha = 1;
+    }
+    cv.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); target = Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width * 0.74))); });
+    cv.addEventListener("pointerdown", (e) => { const r = cv.getBoundingClientRect(); target = Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width * 0.74))); });
+    if (MIM.reduceMotion()) { draw(); cv.addEventListener("pointermove", () => { mix = target; draw(); }); onResize(draw); return; }
+    whileVisible(cv, (dt) => { mix += (target - mix) * Math.min(1, dt * 6); phase += dt * 0.6; draw(); });
+  })();
+
+  // ------------------------------------------------------------ sound is a wave
+  (function waveWidget() {
+    const air = new Plot(document.getElementById("wave-air"), { x: [0, 1], y: [0, 1] });
+    const pr = new Plot(document.getElementById("wave-p"), { x: [0, 1], y: [-1.15, 1.15], pad: { l: 6, r: 6, t: 6, b: 6 } });
+    let osc = null, gain = null, ph = 0;
+    const fmap = logMap(110, 880);
+    const F = slider("wave-f", { map: fmap, fmt: (v) => `${Math.round(v)} Hz`, onInput: (v) => osc && osc.frequency.setTargetAtTime(v, audio().currentTime, 0.03) });
+    const A = slider("wave-a", { map: (v) => v / 100, fmt: (v) => `${Math.round(v * 100)}%`, onInput: (v) => gain && gain.gain.setTargetAtTime(v * 0.35, audio().currentTime, 0.03) });
+    const cols = 46, rows = 6, r = rng(3), jit = Array.from({ length: cols * rows }, () => [(r() - 0.5) * 0.012, (r() - 0.5) * 0.06]);
+    function draw(dt) {
+      ph += dt * TAU * 0.7 * (F.value / 220);
+      const k = TAU * (F.value / 220) * 3.2, amp = A.value;
+      air.clear(); const g = air.g; g.fillStyle = C.scopeInk;
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const x0 = 0.03 + (i / (cols - 1)) * 0.95, d = jit[j * cols + i];
+        const x = x0 + d[0] + 0.012 * amp * 1.4 * Math.sin(k * x0 - ph);
+        g.beginPath(); g.arc(air.X(x), air.Y(0.12 + (j / (rows - 1)) * 0.76 + d[1]), 2.1, 0, TAU); g.fill();
+      }
+      const xs = linspace(0, 1, 300), ys = xs.map((x) => -amp * Math.cos(k * x - ph));
+      pr.clear().axes({ yAxis: false }).line(xs, ys, C.signal, 2.5);
+      pr.text("squeezed", 0.005, 0.95, { color: C.scopeDim, size: 11 }).text("stretched", 0.005, -1.02, { color: C.scopeDim, size: 11 });
+    }
+    whileVisible(document.getElementById("w-wave"), draw);
+    playButton(document.getElementById("wave-play"), () => {
+      const a = audio(); osc = a.createOscillator(); gain = a.createGain();
+      osc.frequency.value = F.value; gain.gain.value = 0; gain.gain.setTargetAtTime(A.value * 0.35, a.currentTime, 0.02);
+      osc.connect(gain).connect(out()); osc.start();
+      const o = osc, gg = gain;
+      return () => { gg.gain.setTargetAtTime(0, a.currentTime, 0.03); o.stop(a.currentTime + 0.2); if (osc === o) { osc = null; gain = null; } };
+    });
+  })();
+
+  // ------------------------------------------------------------ chord builder
+  (function chordWidget() {
+    const HZ = [261.6, 327, 392.4], CYC = [4, 5, 6], COL = [C.probe, C.pos, C.violet];
+    const notes = new Plot(document.getElementById("chord-notes"), { x: [0, 1], y: [-3.6, 3.6], pad: { l: 4, r: 4, t: 4, b: 4 } });
+    const sum = new Plot(document.getElementById("chord-sum"), { x: [0, 1], y: [-2.6, 2.6], pad: { l: 4, r: 4, t: 6, b: 6 } });
+    const on = [0, 1, 2].map((i) => document.getElementById("n" + i));
+    let voices = null;
+    const amp = [0, 1, 2].map((i) => slider("a" + i, { map: (v) => v / 100, fmt: (v) => `${Math.round(v * 100)}%`, onInput: draw }));
+    on.forEach((c) => c.addEventListener("change", draw));
+    const level = (i) => (on[i].checked ? amp[i].value : 0);
+    function draw() {
+      const xs = linspace(0, 1, 500);
+      notes.clear();
+      [2.4, 0, -2.4].forEach((off, i) => {
+        notes.hline(off, C.scopeGrid, [], 1);
+        notes.line(xs, xs.map((x) => off + 0.95 * level(i) * Math.cos(TAU * CYC[i] * x)), COL[i], 2, on[i].checked ? 1 : 0.25);
+        notes.text(["C", "E", "G"][i], 0.004, off + 0.55, { color: COL[i], size: 12, weight: 600 });
+      });
+      const ys = xs.map((x) => [0, 1, 2].reduce((s, i) => s + level(i) * Math.cos(TAU * CYC[i] * x), 0));
+      sum.clear().axes({ yAxis: false }).line(xs, ys, C.signal, 2.8);
+      if (voices) voices.forEach((v, i) => v.g.gain.setTargetAtTime(level(i) * 0.18, audio().currentTime, 0.03));
+    }
+    draw(); onResize(draw);
+    playButton(document.getElementById("chord-play"), () => {
+      const a = audio();
+      voices = HZ.map((f, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.value = 0; o.connect(g).connect(out()); o.start(); return { o, g }; });
+      draw();
+      const vs = voices;
+      return () => { vs.forEach((v) => { v.g.gain.setTargetAtTime(0, a.currentTime, 0.03); v.o.stop(a.currentTime + 0.2); }); if (voices === vs) voices = null; };
+    });
+  })();
+
+  // ------------------------------------------------------------ frequency detector
+  const UNIT_HZ = 65.4;                       // 1 display unit of time = 1/65.4 s ≈ 15.3 ms
+  const CHORD = [{ f: 4, a: 1.0 }, { f: 5, a: 0.8 }, { f: 6, a: 0.6 }];   // display cycles per window
+  function chordSamples(N, shift) {
+    const s = new Float32Array(N);
+    for (let n = 0; n < N; n++) { const t = n / (N - 1); for (const c of CHORD) s[n] += c.a * Math.cos(TAU * c.f * (t + shift)); }
+    return s;
+  }
+  function scores(s, fs, cosOnly) {           // fs in display units (cycles per window)
+    const N = s.length, out = new Float32Array(fs.length);
+    for (let k = 0; k < fs.length; k++) {
+      let re = 0, im = 0;
+      for (let n = 0; n < N; n++) { const th = TAU * fs[k] * n / (N - 1); re += s[n] * Math.cos(th); im -= s[n] * Math.sin(th); }
+      out[k] = cosOnly ? 2 * Math.abs(re) / N : 2 * Math.hypot(re, im) / N;
+    }
+    return out;
+  }
+
+  (function detector() {
+    const N = 600, sig = chordSamples(N, 0), ts = linspace(0, 1, N);
+    const FS = linspace(0, 8, 641), S = scores(sig, FS, false);
+    const pSig = new Plot(document.getElementById("d-sig"), { x: [0, 1], y: [-2.6, 2.6], pad: { l: 4, r: 4, t: 4, b: 4 } });
+    const pProbe = new Plot(document.getElementById("d-probe"), { x: [0, 1], y: [-1.3, 1.3], pad: { l: 4, r: 4, t: 4, b: 4 } });
+    const pProd = new Plot(document.getElementById("d-prod"), { x: [0, 1], y: [-2.6, 2.6], pad: { l: 4, r: 4, t: 4, b: 4 } });
+    const pSpec = new Plot(document.getElementById("d-spec"), { x: [0, 8], y: [0, 1.15], pad: { l: 10, r: 18, t: 18, b: 24 } });
+    const scoreEl = document.getElementById("d-score"), fLab = document.getElementById("d-f-label");
+    let reached = 0;
+    const F = slider("d-f", { map: (hz) => hz / UNIT_HZ, fmt: (u) => `${Math.round(u * UNIT_HZ)} Hz`, onInput: draw });
+    function draw() {
+      const f = F.value; reached = Math.max(reached, f);
+      pSig.clear().axes({ yAxis: false }).line(ts, sig, C.signal, 2);
+      pProbe.clear().axes({ yAxis: false }).line(ts, ts.map((t) => Math.cos(TAU * f * t)), C.probe, 2);
+      const nb = 90, cx = linspace(0.5 / nb, 1 - 0.5 / nb, nb);
+      const vals = cx.map((t) => chordAt(t) * Math.cos(TAU * f * t));
+      let mean = 0; for (let n = 0; n < N; n++) mean += sig[n] * Math.cos(TAU * f * ts[n]); mean /= N;
+      pProd.clear().axes({ yAxis: false }).bars(cx, vals, (i, v) => (v >= 0 ? C.pos : C.neg), Math.max(2, pProd.w / nb - 2), 0.9);
+      pProd.hline(mean, C.trace, [6, 4], 2);
+      const ticks = [[2, "131"], [4, "262"], [6, "392"], [8, "523"]];
+      pSpec.clear().axes({ xTicks: ticks });
+      pSpec.line(FS, S, C.trace, 1.2, 0.18);
+      const m = FS.reduce((acc, v, i) => (v <= f ? i : acc), 0);
+      pSpec.line(FS.slice(0, m + 1), S.slice(0, m + 1), C.pos, 2.6);
+      const sc = interp(f, FS, S);
+      pSpec.vline(f, C.probe, [3, 4], 1, 0.6).dot(f, sc, 5, C.probe);
+      [["C", 4], ["E", 5], ["G", 6]].forEach(([n, x]) => { if (f >= x - 0.02) pSpec.text(n, x, interp(x, FS, S), { color: C.trace, align: "center", dy: -10, weight: 600 }); });
+      scoreEl.textContent = sc.toFixed(2); fLab.textContent = `${Math.round(f * UNIT_HZ)} Hz`;
+    }
+    function chordAt(t) { let s = 0; for (const c of CHORD) s += c.a * Math.cos(TAU * c.f * t); return s; }
+    draw(); onResize(draw);
+    let sweeping = null;
+    playButton(document.getElementById("d-sweep"), () => {
+      let f = F.el.value >= 520 ? 0 : +F.el.value, last = performance.now(), on = true;
+      const step = (t) => { if (!on) return; f += ((t - last) / 1000) * 60; last = t; if (f >= 523) { f = 523; on = false; F.set(f); return; } F.set(f); sweeping = requestAnimationFrame(step); };
+      sweeping = requestAnimationFrame(step);
+      return () => { on = false; cancelAnimationFrame(sweeping); };
+    }, { autoStopAfter: 9 });
+  })();
+
+  function interp(x, xs, ys) {
+    if (x <= xs[0]) return ys[0];
+    for (let i = 1; i < xs.length; i++) if (xs[i] >= x) { const t = (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[i - 1] + t * (ys[i] - ys[i - 1]); }
+    return ys[ys.length - 1];
+  }
+
+  (function shiftWidget() {
+    const FS = linspace(0, 8, 401), N = 600;
+    const p = new Plot(document.getElementById("s-spec"), { x: [0, 8], y: [0, 1.15], pad: { l: 10, r: 18, t: 14, b: 24 } });
+    const full = document.getElementById("s-full"), cosEl = document.getElementById("s-cos");
+    // 0 → a quarter of a C cycle (0.96 ms): the shift where a cosine-only test misses C completely
+    const SH = slider("s-shift", { map: (v) => v / 100, fmt: (v) => `${(v * 1000 / 261.6 / 4).toFixed(2)} ms`, onInput: draw });
+    function draw() {
+      const s = chordSamples(N, SH.value / 4 / 4);        // up to a quarter of one C cycle (C = 4 cycles per window)
+      const a = scores(s, FS, false), b = scores(s, FS, true);
+      p.clear().axes({ xTicks: [[2, "131"], [4, "262"], [6, "392"], [8, "523"]] });
+      p.line(FS, a, C.pos, 2.6);
+      const g = p.g; g.save(); g.setLineDash([5, 4]); p.line(FS, b, C.probe, 2); g.restore();
+      full.textContent = interp(4, FS, a).toFixed(2); cosEl.textContent = interp(4, FS, b).toFixed(2);
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ EQ cleaner
+  (function eqWidget() {
+    const r = rng(7);
+    const note = [[250, 1, 0], [500, 0.55, 0.6], [750, 0.35, 1.3], [1000, 0.2, 2.0]];
+    const hum = [[50, 1.1, 0], [150, 0.35, 0.8]];
+    const hiss = []; for (let f = 2000; f <= 5000; f += 25) hiss.push([f, 0.03 + 0.06 * r(), r() * TAU]);
+    const loMap = logMap(20, 600), hiMap = logMap(700, 16000);
+    let chain = null;
+    const LO = slider("eq-lo", { map: loMap, fmt: (v) => (v < 22 ? "off" : `${Math.round(v)} Hz`), onInput: () => { draw(); tune(); } });
+    const HI = slider("eq-hi", { map: hiMap, fmt: (v) => (v > 15000 ? "off" : v >= 1000 ? `${(v / 1000).toFixed(1)} kHz` : `${Math.round(v)} Hz`), onInput: () => { draw(); tune(); } });
+    const humOn = document.getElementById("eq-hum"), hissOn = document.getElementById("eq-hiss");
+    [humOn, hissOn].forEach((c) => c.addEventListener("change", () => { draw(); tune(); }));
+    const H = (f) => { const lo = LO.value, hi = HI.value; let m = 1;
+      if (lo >= 22) m *= biquadMag("highpass", lo, 0.707, 0, f) ** 2;
+      if (hi <= 15000) m *= biquadMag("lowpass", hi, 0.707, 0, f) ** 2; return m; };
+    const pw = new Plot(document.getElementById("eq-wave"), { x: [0, 40], y: [-3.4, 3.4], pad: { l: 4, r: 4, t: 4, b: 4 } });
+    const ps = new Plot(document.getElementById("eq-spec"), { x: [0, 5200], y: [0, 1.35], pad: { l: 10, r: 14, t: 10, b: 24 } });
+    const ms = linspace(0, 40, 2400);
+    function draw() {
+      const comps = [...note.map((c) => [...c, "n"]), ...(humOn.checked ? hum.map((c) => [...c, "h"]) : []), ...(hissOn.checked ? hiss.map((c) => [...c, "s"]) : [])];
+      const ys = new Float32Array(ms.length);
+      for (const [f, a, p] of comps) { const g = a * H(f); if (g < 1e-4) continue; for (let i = 0; i < ms.length; i++) ys[i] += g * Math.cos(TAU * f * ms[i] / 1000 + p); }
+      pw.clear().axes({ yAxis: false }).line(ms, ys, C.signal, 1.6);
+      ps.clear().axes({ xTicks: [[0, "0"], [1000, "1 kHz"], [2000, "2 kHz"], [3000, "3 kHz"], [4000, "4 kHz"], [5000, "5 kHz"]] });
+      const col = { n: C.signal, h: C.neg, s: C.violet };
+      ps.bars(comps.map((c) => c[0]), comps.map((c) => c[1] * H(c[0])), comps.map((c) => col[c[3]]), 3);
+      const fx = linspace(5, 5200, 500); ps.line(fx, fx.map((f) => H(f)), C.trace, 2);
+    }
+    draw(); onResize(draw);
+    function tune() {
+      if (!chain) return; const a = audio(), t = a.currentTime;
+      const lo = LO.value >= 22 ? LO.value : 5, hi = HI.value <= 15000 ? HI.value : 20000;
+      chain.hp.forEach((n) => n.frequency.setTargetAtTime(lo, t, 0.02)); chain.lp.forEach((n) => n.frequency.setTargetAtTime(hi, t, 0.02));
+      chain.hum.gain.setTargetAtTime(humOn.checked ? 1 : 0, t, 0.02); chain.hiss.gain.setTargetAtTime(hissOn.checked ? 1 : 0, t, 0.02);
+    }
+    let buffers = null;
+    function makeBuffers() {
+      const sr = 44100, n = sr * 4, t = (i) => i / sr;
+      const mk = (cs) => { const x = new Float32Array(n); for (const [f, a, p] of cs) for (let i = 0; i < n; i++) x[i] += a * Math.cos(TAU * f * t(i) + p); return x; };
+      const rr = rng(11), white = Float32Array.from({ length: n }, () => rr() * 2 - 1);
+      let hs = biquadRun(biquadRun(white, "bandpass", 3300, 0.9, sr), "bandpass", 3300, 0.9, sr);
+      const rms = Math.sqrt(hs.reduce((s, v) => s + v * v, 0) / n); hs = hs.map((v) => (v / rms) * 0.45);
+      return { note: bufferFrom(mk(note), sr), hum: bufferFrom(mk(hum), sr), hiss: bufferFrom(hs, sr) };
+    }
+    playButton(document.getElementById("eq-play"), () => {
+      const a = audio(); buffers = buffers || makeBuffers();
+      const mkF = (type) => { const f = a.createBiquadFilter(); f.type = type; f.Q.value = 0.707; return f; };
+      const hp = [mkF("highpass"), mkF("highpass")], lp = [mkF("lowpass"), mkF("lowpass")];
+      const vol = a.createGain(); vol.gain.value = 0.13;
+      hp[0].connect(hp[1]).connect(lp[0]).connect(lp[1]).connect(vol).connect(out());
+      const srcs = [], gains = {};
+      for (const k of ["note", "hum", "hiss"]) { const s = a.createBufferSource(); s.buffer = buffers[k]; s.loop = true; const g = a.createGain(); s.connect(g).connect(hp[0]); s.start(); srcs.push(s); gains[k] = g; }
+      chain = { hp, lp, hum: gains.hum, hiss: gains.hiss }; tune();
+      const mine = chain;
+      return () => { vol.gain.setTargetAtTime(0, a.currentTime, 0.03); srcs.forEach((s) => s.stop(a.currentTime + 0.2)); if (chain === mine) chain = null; };
+    });
+  })();
+
+  // ------------------------------------------------------------ compression
+  (function compWidget() {
+    const r = rng(11), comps = [];
+    for (let k = 1; k <= 12; k++) comps.push([200 * k, (1 / Math.pow(k, 0.9)) * (0.8 + 0.2 * r()), r() * TAU]);
+    const grid = []; for (let f = 50; f <= 5000; f += 50) if (f % 200) grid.push(f);
+    for (const f of grid) comps.push([f, Math.min(0.045, -0.012 * Math.log(1 - r()) + 0.004), r() * TAU]);
+    const total = comps.length;
+    document.querySelectorAll("#w-comp .readout").forEach((el) => (el.lastChild.textContent = ` of ${total}`));
+    const TH = slider("c-th", { map: (v) => v / 1000, fmt: (v) => v.toFixed(2), onInput: draw });
+    const keptEl = document.getElementById("c-kept");
+    const pw = new Plot(document.getElementById("c-wave"), { x: [0, 20], y: [-3.6, 3.6], pad: { l: 4, r: 4, t: 4, b: 4 } });
+    const ps = new Plot(document.getElementById("c-spec"), { x: [0, 5200], y: [0, 1.1], pad: { l: 10, r: 14, t: 10, b: 24 } });
+    const ms = linspace(0, 20, 1600);
+    const waveOf = (cs) => { const y = new Float32Array(ms.length); for (const [f, a, p] of cs) for (let i = 0; i < ms.length; i++) y[i] += a * Math.cos(TAU * f * ms[i] / 1000 + p); return y; };
+    const original = waveOf(comps);
+    const kept = () => comps.filter((c) => c[1] >= TH.value);
+    function draw() {
+      const k = kept();
+      pw.clear().axes({ yAxis: false }).line(ms, original, C.scopeDim, 6, 0.55).line(ms, waveOf(k), C.signal, 2);
+      ps.clear().axes({ xTicks: [[0, "0"], [1000, "1 kHz"], [2000, "2 kHz"], [3000, "3 kHz"], [4000, "4 kHz"], [5000, "5 kHz"]] });
+      ps.bars(comps.map((c) => c[0]), comps.map((c) => Math.max(c[1], 0.012)), comps.map((c) => (c[1] >= TH.value ? C.signal : C.scopeDim)), 4);
+      if (TH.value > 0) ps.hline(TH.value, C.pos, [6, 4], 1.8);
+      keptEl.textContent = k.length;
+    }
+    draw(); onResize(draw);
+    function render(cs) {
+      const sr = 44100, n = Math.round(sr * 2.5), x = new Float32Array(n);
+      for (const [f, a, p] of cs) { const w = TAU * f / sr; for (let i = 0; i < n; i++) x[i] += a * Math.cos(w * i + p); }
+      for (let i = 0; i < n; i++) { const e = Math.min(1, i / 2000, (n - i) / 8000); x[i] *= e * 0.12; }
+      return bufferFrom(x, sr);
+    }
+    const play = (cs) => () => { const a = audio(), s = a.createBufferSource(); s.buffer = render(cs); s.connect(out()); s.start(); return () => s.stop(); };
+    playButton(document.getElementById("c-play"), () => play(kept())(), { autoStopAfter: 2.6 });
+    playButton(document.getElementById("c-orig"), () => play(comps)(), { autoStopAfter: 2.6 });
+  })();
+})();
+</script>
+</body>
+</html>
