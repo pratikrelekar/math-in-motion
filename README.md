@@ -2,8 +2,7 @@
 
 The hidden maths behind everyday technology, animated. Each lesson is a narrated
 video made with 3Blue1Brown's [ManimGL](https://github.com/3b1b/manim) plus an
-interactive page, in the spirit of [MLU-Explain](https://mlu-explain.github.io),
-where readers can hear and play with the idea themselves.
+interactive page where readers can hear and play with the idea themselves.
 
 ![Lesson 1: the frequency detector](web/fourier/assets/poster.jpg)
 
