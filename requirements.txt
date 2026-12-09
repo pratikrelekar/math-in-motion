@@ -1,0 +1,4 @@
+manimgl>=1.7.2
+numpy
+scipy
+audioop-lts; python_version >= "3.13"   # pydub (used by manimgl for sound) needs this on Python 3.13+
