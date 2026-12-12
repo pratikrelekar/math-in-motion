@@ -7,8 +7,13 @@ Story arc (one scene per "section", like an MLU-Explain article):
   S1_WhatIsSound          sound = air pressure wave; frequency & amplitude
   S2_ChordIsASum          a chord is just pure waves added together
   S3_FrequencyDetector    the Fourier transform as "multiply & average"
+  S3b_EulerAndShift       why e and i: one symbol, two test waves; a delay can't change the spectrum
+  S3c_Sampling            samples, the DFT, Shannon's sampling theorem, aliasing (with real aliased sound)
+  S3d_FFTAndResolution    the FFT's even/odd split (N log N), and why sharp pitch costs listening time
   S4_CleaningARecording   APPLICATION 1: EQ / noise removal (hum + hiss)
+  S4b_Convolution         filtering = multiplying spectra = adding delayed copies (convolution theorem)
   S5_Compression          APPLICATION 2: keep the big frequencies (MP3 idea)
+  S5b_InSymbols           Parseval's theorem, then the whole lesson in five equations
   S6_Recap                three take-aways
 
 Render one scene (from the repo root):
@@ -29,6 +34,7 @@ from manimlib import *  # noqa: E402,F403
 from common.style import *  # noqa: E402,F403
 from common.signals import Tone, synth, score_curve, band_gain  # noqa: E402
 from common import audio  # noqa: E402
+from common.captions import ReadingScene, tex, source_card  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -424,6 +430,203 @@ class S3_FrequencyDetector(LessonScene):
 
 
 # ===========================================================================
+# S3b · Why e and i?
+# ===========================================================================
+class S3b_EulerAndShift(ReadingScene):
+    def construct(self):
+        self.chapter_card("Why e and i?", "One symbol, two test waves", hold=1.0)
+        R = 1.5
+        c0 = 3.6 * LEFT + 0.4 * UP
+        circ = Circle(radius=R).move_to(c0).set_stroke(GRID, 2)
+        axes = VGroup(Line(c0 + 1.9 * LEFT, c0 + 1.9 * RIGHT), Line(c0 + 1.9 * DOWN, c0 + 1.9 * UP)).set_stroke(GRID, 1.5)
+        th = ValueTracker(0.6)
+        pt = lambda: c0 + R * np.array([np.cos(th.get_value()), -np.sin(th.get_value()), 0])   # e^{-i theta}   # noqa: E731
+        arrow = always_redraw(lambda: Arrow(c0, pt(), buff=0).set_color(PROBE_COLOR))
+        cosl = always_redraw(lambda: Line(c0, [pt()[0], c0[1], 0]).set_stroke(SIGNAL_COLOR, 5))
+        sinl = always_redraw(lambda: Line([pt()[0], c0[1], 0], pt()).set_stroke(MAROON_B, 5))
+        lab_c = txt("cos θ", 22, SIGNAL_COLOR).next_to(circ, DOWN, buff=0.35).shift(0.8 * LEFT)
+        lab_s = txt("−sin θ", 22, MAROON_B).next_to(circ, DOWN, buff=0.35).shift(0.8 * RIGHT)
+        euler = tex(r"e^{-i\theta} = \cos\theta - i \sin\theta", 46).move_to(3.0 * RIGHT + 2.2 * UP)
+        self.caption_during("Euler's formula packs a cosine and a sine into one spinning arrow.",
+                            ShowCreation(circ), FadeIn(axes), FadeIn(arrow), FadeIn(cosl), FadeIn(sinl),
+                            FadeIn(lab_c), FadeIn(lab_s), Write(euler), run_time=1.6)
+        self.caption_during("Its shadow on the flat axis is the cosine; its height is the sine.",
+                            ApplyMethod(th.set_value, 0.6 + TAU, rate_func=linear), run_time=4.0)
+        split = tex(r"\hat{s}(f) = \underbrace{\int s(t)\cos(2\pi f t)\,dt}_{C(f)} - i\underbrace{\int s(t)\sin(2\pi f t)\,dt}_{S(f)}", 34)
+        split.move_to(3.0 * RIGHT + 0.6 * UP)
+        mag = tex(r"|\hat{s}(f)| = \sqrt{C(f)^2 + S(f)^2}", 38).next_to(split, DOWN, buff=0.45)
+        self.caption_during("So the transform runs two tests at once: a cosine test and a sine test.", Write(split), run_time=1.4)
+        self.caption_during("Its size combines them, so it doesn't matter where in its cycle a note starts.", Write(mag), run_time=1.2)
+        self.finish_reading()
+
+        # the shift theorem: delaying a note rotates (C, S) round a circle; the size stays put
+        for m in (arrow, cosl, sinl):
+            m.clear_updaters()
+        self.play(FadeOut(VGroup(circ, axes, arrow, cosl, sinl, lab_c, lab_s, euler, split)), mag.animate.move_to(3.0 * RIGHT + 2.4 * UP), run_time=0.6)
+        tau = ValueTracker(0.0)
+        wax = make_axes((0, 3), (-1.2, 1.2), 5.6, 1.6).move_to(3.2 * LEFT + 1.6 * UP)
+        ts = np.linspace(0, 3, 300)
+        wave = always_redraw(lambda: curve_from_samples(wax, ts, np.cos(TAU * (ts - tau.get_value())), SIGNAL_COLOR, 3))
+        cs = make_axes((-1.3, 1.3), (-1.3, 1.3), 3.2, 3.2).move_to(3.2 * LEFT + 1.55 * DOWN)
+        ring = Circle(radius=cs.c2p(1, 0)[0] - cs.c2p(0, 0)[0]).move_to(cs.c2p(0, 0)).set_stroke(GRID, 2)
+        p = lambda: cs.c2p(np.cos(TAU * tau.get_value()), np.sin(TAU * tau.get_value()))   # noqa: E731
+        pd = always_redraw(lambda: Dot(p(), radius=0.09).set_color(PROBE_COLOR))
+        pr = always_redraw(lambda: Line(cs.c2p(0, 0), p()).set_stroke(PROBE_COLOR, 3))
+        cl = txt("C", 20, MUTED).next_to(cs.c2p(1.3, 0), RIGHT, buff=0.1)
+        sl = txt("S", 20, MUTED).next_to(cs.c2p(0, 1.3), UP, buff=0.1)
+        shift = tex(r"s(t-\tau) \longmapsto e^{-2\pi i f\tau}\,\hat{s}(f)", 40).move_to(3.0 * RIGHT + 0.6 * UP)
+        one = tex(r"\left|e^{-2\pi i f\tau}\right| = 1", 40).next_to(shift, DOWN, buff=0.45)
+        self.caption_during("Now delay a note by τ seconds and watch its cosine and sine scores.",
+                            ShowCreation(wax), FadeIn(wave), ShowCreation(cs), ShowCreation(ring), FadeIn(pd), FadeIn(pr), FadeIn(cl), FadeIn(sl), run_time=1.2)
+        self.caption_during("C and S trade places, but the point never leaves its circle: the size is unchanged.",
+                            ApplyMethod(tau.set_value, 1.0, rate_func=linear), run_time=4.0)
+        self.caption_during("In symbols, a delay only multiplies the transform by a number of size one.", Write(shift), Write(one), run_time=1.4)
+        for m in (wave, pd, pr):
+            m.clear_updaters()
+        self.end_scene(mag, wax, wave, cs, ring, pd, pr, cl, sl, shift, one)
+
+
+# ===========================================================================
+# S3c · From an integral to a computer
+# ===========================================================================
+class S3c_Sampling(ReadingScene):
+    def construct(self):
+        self.chapter_card("From an integral to a computer", "Samples, the DFT and aliasing", hold=1.0)
+        ax = make_axes((0, 2), (-1.25, 1.25), 11.5, 2.6).move_to(1.35 * UP)
+        ms = np.linspace(0, 2, 900)
+        f = ValueTracker(1.0)          # kHz
+        FS = 8.0                       # kHz
+        alias = lambda fk: abs(fk - FS * round(fk / FS))    # noqa: E731
+
+        def tone():
+            return curve_from_samples(ax, ms, np.sin(TAU * f.get_value() * ms), GREY_B, 1.6)
+
+        def dots():
+            n = np.arange(0, int(2 * FS) + 1)
+            return VGroup(*[Dot(ax.c2p(k / FS, np.sin(TAU * f.get_value() * k / FS)), radius=0.06).set_color(PROBE_COLOR) for k in n])
+
+        def low():
+            fk = f.get_value()
+            sign = -1 if FS * round(fk / FS) > fk else 1
+            return curve_from_samples(ax, ms, sign * np.sin(TAU * alias(fk) * ms), SIGNAL_COLOR, 3)
+        tw, dd = always_redraw(tone), always_redraw(dots)
+        lab = txt("2 milliseconds", 18, MUTED).next_to(ax, DOWN, buff=0.1).align_to(ax, RIGHT)
+        self.caption_during("A computer never sees the smooth wave, only samples of it: 44,100 a second for a CD.",
+                            ShowCreation(ax), FadeIn(tw), FadeIn(dd), FadeIn(lab), run_time=1.4)
+        dft = tex(r"X_k = \sum_{n=0}^{N-1} x_n\, e^{-2\pi i k n/N}", 44).move_to(1.6 * DOWN + 3.2 * LEFT)
+        bins = tex(r"f_k = \frac{k\, f_s}{N}, \qquad \text{spacing } \frac{f_s}{N} = \frac{1}{T}", 34).move_to(1.6 * DOWN + 3.4 * RIGHT)
+        self.caption_during("The integral becomes a sum over the samples: the discrete Fourier transform.", Write(dft), run_time=1.2)
+        self.caption_during("Bin k is the test wave with exactly k cycles in the clip.", Write(bins), run_time=1.0)
+        self.finish_reading()
+        sh = tex(r"f_s \ge 2W", 50).move_to(1.6 * DOWN)
+        card = source_card("Shannon 1949, Theorem 1", "No frequencies above W? Samples 1/(2W) seconds apart lose nothing.").next_to(sh, DOWN, buff=0.35)
+        self.play(FadeOut(dft), FadeOut(bins), run_time=0.4)
+        self.caption_during("What happens between samples? Shannon's sampling theorem says: nothing is lost...",
+                            Write(sh), FadeIn(card), run_time=1.2)
+        self.caption("...as long as you sample at least twice as fast as the highest frequency. Hearing stops near 20 kHz.")
+        self.finish_reading()
+        self.play(FadeOut(sh), FadeOut(card), run_time=0.4)
+
+        # aliasing: sweep a tone from 1 to 7 kHz, sampled at 8 kHz; the audio is the real sampled sweep
+        lw = always_redraw(low)
+        rd = always_redraw(lambda: VGroup(txt("tone", 24, GREY_B), DecimalNumber(f.get_value(), num_decimal_places=1, font_size=30).set_color(INK),
+                                          txt("kHz   heard as", 24, MUTED), DecimalNumber(alias(f.get_value()), num_decimal_places=1, font_size=30).set_color(SIGNAL_COLOR),
+                                          txt("kHz", 24, MUTED)).arrange(RIGHT, buff=0.15).move_to(1.3 * DOWN))
+        fsl = txt("sample rate 8 kHz, so f_s/2 = 4 kHz", 22, PROBE_COLOR).move_to(2.0 * DOWN)
+        self.caption_during("Break the rule and a high tone comes back disguised as a lower one. Sample at 8 kHz:",
+                            FadeIn(lw), FadeIn(rd), FadeIn(fsl), run_time=1.0)
+        self.finish_reading()
+        SWEEP = 7.0
+        sr_hi, n8 = audio.SAMPLE_RATE, int(SWEEP * 8000)
+        tt = np.arange(n8) / 8000
+        fr = 1000 + 6000 * tt / SWEEP
+        x8 = np.sin(TAU * np.cumsum(fr) / 8000)
+        from scipy.signal import resample_poly
+        y = resample_poly(x8, 441, 80)                       # 8 kHz -> 44.1 kHz with a proper low-pass: real aliasing
+        y *= np.minimum(1, np.minimum(np.arange(len(y)) / 2000, (len(y) - np.arange(len(y))) / 4000))
+        self.play_sound(audio.write_wav("s3c_alias_sweep", y), gain=-16, after_voice=False)
+        self.caption_during("The tone keeps rising. Past 4 kHz, what you hear turns round and falls.",
+                            ApplyMethod(f.set_value, 7.0, rate_func=linear), run_time=SWEEP)
+        why = tex(r"\cos\left(2\pi \frac{(f_s - f)\,n}{f_s}\right) = \cos\left(2\pi n - 2\pi\frac{f n}{f_s}\right) = \cos\left(2\pi \frac{f n}{f_s}\right)", 32).move_to(2.75 * DOWN)
+        self.play(FadeOut(fsl), FadeOut(rd), run_time=0.3)
+        rd.clear_updaters()
+        self.caption_during("Why: a tone at f_s − f gives exactly the same samples as a tone at f.", Write(why), run_time=1.4)
+        self.caption("Studios filter out everything above f_s/2 before sampling, so this never reaches your ears.")
+        for m in (tw, dd, lw):
+            m.clear_updaters()
+        self.end_scene(ax, tw, dd, lw, lab, why)
+
+
+# ===========================================================================
+# S3d · The fast Fourier transform, and why sharp pitch costs time
+# ===========================================================================
+class S3d_FFTAndResolution(ReadingScene):
+    def construct(self):
+        self.chapter_card("The fast Fourier transform", "And why sharp pitch costs time", hold=1.0)
+        naive = tex(r"N^2 \text{ multiplications}", 40).move_to(2.4 * UP)
+        self.caption_during("Straight from the formula, N bins times N samples is N² multiplications.", Write(naive), run_time=1.0)
+        boxes = VGroup(*[VGroup(Square(0.62).set_stroke(GRID, 2), tex(f"x_{k}", 30)) for k in range(8)]).arrange(RIGHT, buff=0.12).move_to(1.25 * UP)
+        self.caption_during("Cooley and Tukey's trick: split the samples into even and odd positions.",
+                            LaggedStartMap(FadeIn, boxes, lag_ratio=0.08), run_time=1.2)
+        ev = VGroup(*[boxes[k].copy() for k in (0, 2, 4, 6)]).arrange(RIGHT, buff=0.12).move_to(0.1 * DOWN + 3.2 * LEFT)
+        od = VGroup(*[boxes[k].copy() for k in (1, 3, 5, 7)]).arrange(RIGHT, buff=0.12).move_to(0.1 * DOWN + 3.2 * RIGHT)
+        for g, c in ((ev, SIGNAL_COLOR), (od, PROBE_COLOR)):
+            for b in g:
+                b[0].set_stroke(c, 2.5)
+        el = txt("even: a transform of length N/2 gives E_k", 20, SIGNAL_COLOR).next_to(ev, DOWN, buff=0.2)
+        ol = txt("odd: another of length N/2 gives O_k", 20, PROBE_COLOR).next_to(od, DOWN, buff=0.2)
+        self.caption_during("Each half is a Fourier transform of half the length.",
+                            TransformFromCopy(VGroup(*[boxes[k] for k in (0, 2, 4, 6)]), ev),
+                            TransformFromCopy(VGroup(*[boxes[k] for k in (1, 3, 5, 7)]), od), FadeIn(el), FadeIn(ol), run_time=1.4)
+        comb = tex(r"X_k = E_k + W^{k} O_k, \qquad X_{k+N/2} = E_k - W^{k} O_k, \qquad W = e^{-2\pi i/N}", 34).move_to(1.6 * DOWN)
+        self.caption_during("And the two halves combine into all N answers, the second half for free.", Write(comb), run_time=1.4)
+        rec = tex(r"C(N) = 2\,C(N/2) + N \;\Longrightarrow\; C(N) = N \log_2 N", 38).move_to(2.6 * DOWN)
+        self.caption_during("Repeat the split all the way down and the cost becomes N log₂ N.", Write(rec), run_time=1.2)
+        self.finish_reading()
+        self.play(FadeOut(VGroup(naive, boxes, ev, od, el, ol, comb, rec)), run_time=0.5)
+        ax = make_axes((0, 1), (0, 1), 9.0, 3.4).move_to(0.55 * UP)
+        b1 = Rectangle(width=1.6, height=3.4).set_fill(BAD_COLOR, 0.8).set_stroke(width=0).move_to(ax.c2p(0.3, 0), aligned_edge=DOWN)
+        b2 = Rectangle(width=1.6, height=max(0.03, 3.4 * 49152 / 16777216)).set_fill(GOOD_COLOR, 0.9).set_stroke(width=0).move_to(ax.c2p(0.7, 0), aligned_edge=DOWN)
+        l1 = VGroup(txt("straight from the formula", 20, MUTED), txt("16,777,216", 28)).arrange(DOWN, buff=0.08).next_to(b1, UP, buff=0.12)
+        l2 = VGroup(txt("FFT", 20, MUTED), txt("49,152", 28)).arrange(DOWN, buff=0.08).next_to(b2, UP, buff=0.12)
+        self.caption_during("For a clip of 4,096 samples: about 340 times less work. It's why spectra can update live.",
+                            GrowFromEdge(b1, DOWN), GrowFromEdge(b2, DOWN), FadeIn(l1), FadeIn(l2), run_time=1.4)
+        card = source_card("Cooley & Tukey 1965", "An algorithm for the machine calculation of complex Fourier series").move_to(2.45 * DOWN)
+        self.play(FadeIn(card), run_time=0.5)
+        self.finish_reading()
+        self.play(FadeOut(VGroup(b1, b2, l1, l2, card)), run_time=0.5)
+
+        # resolution: E (82.4 Hz) and F (87.3 Hz) heard for T seconds. The two notes are independent, so their
+        # spectra add in power (no accidental cancellation from a particular phase); the window is the plain clip.
+        fa, fb = 82.41, 87.31
+        F = np.linspace(70, 100, 500)
+        def spec(T):
+            n = np.arange(int(T * 2000)) / 2000
+            A = np.abs(np.exp(-2j * np.pi * np.outer(F - fa, n)).sum(1))
+            B = np.abs(np.exp(-2j * np.pi * np.outer(F - fb, n)).sum(1))
+            S = np.sqrt(A ** 2 + B ** 2)
+            return S / S.max()
+        Tv = ValueTracker(0.05)
+        sax = make_axes((0, 30), (0, 1.1), 9.0, 2.9).move_to(0.55 * UP)        # x = frequency - 70 Hz
+        ticks = VGroup(*[txt(f"{v} Hz", 18, MUTED).next_to(sax.c2p(v - 70, 0), DOWN, buff=0.1) for v in (70, 80, 90, 100)])
+        marks = VGroup(*[DashedLine(sax.c2p(v - 70, 0), sax.c2p(v - 70, 1.1), dash_length=0.06).set_stroke(GREY_B, 1.2) for v in (fa, fb)])
+        nm = VGroup(txt("E", 20, MUTED).next_to(marks[0], UP, buff=0.05), txt("F", 20, MUTED).next_to(marks[1], UP, buff=0.05))
+        curve = always_redraw(lambda: curve_from_samples(sax, F - 70, spec(Tv.get_value()), ACCENT, 3))
+        tl = always_redraw(lambda: VGroup(txt("listening for", 22, MUTED), DecimalNumber(Tv.get_value(), num_decimal_places=2, font_size=30).set_color(INK),
+                                          txt("seconds", 22, MUTED)).arrange(RIGHT, buff=0.12).next_to(sax, UP, buff=0.55))
+        self.caption_during("Two notes, E and F, are only 4.9 Hz apart. Listen for a twentieth of a second...",
+                            ShowCreation(sax), FadeIn(ticks), FadeIn(marks), FadeIn(nm), FadeIn(curve), FadeIn(tl), run_time=1.2)
+        self.caption("...and the spectrum shows one blurred bump.")
+        self.caption_during("Listen longer and they pull apart: from about 1 ÷ 4.9 Hz ≈ 0.2 s, clearly by 0.4 s.",
+                            ApplyMethod(Tv.set_value, 0.4, rate_func=smooth), run_time=4.0)
+        unc = tex(r"\sigma_t\, \sigma_f \ge \frac{1}{4\pi}", 46).move_to(2.3 * DOWN)
+        self.caption_during("It's an uncertainty principle: a short sound can't have a sharp pitch.", Write(unc), run_time=1.2)
+        for m in (curve, tl):
+            m.clear_updaters()
+        self.end_scene(sax, ticks, marks, nm, curve, tl, unc)
+
+
+# ===========================================================================
 # S4 · APPLICATION 1: cleaning a recording with an EQ
 # ===========================================================================
 class S4_CleaningARecording(LessonScene):
@@ -537,6 +740,37 @@ class S4_CleaningARecording(LessonScene):
 
 
 # ===========================================================================
+# S4b · Filtering is multiplying: the convolution theorem
+# ===========================================================================
+class S4b_Convolution(ReadingScene):
+    def construct(self):
+        self.chapter_card("Filtering is multiplying", "The convolution theorem", hold=1.0)
+        eq = tex(r"\hat{y}(f) = H(f)\,\hat{s}(f)", 46).move_to(2.6 * UP)
+        self.caption_during("An EQ multiplies the spectrum by a curve H(f). What does that do to the sound itself?", Write(eq), run_time=1.2)
+        ts = np.linspace(0, 6, 600)
+        pulse = lambda t0: np.exp(-((ts - t0) ** 2) / 0.08) * np.sin(TAU * 2.2 * (ts - t0))   # noqa: E731
+        ax = make_axes((0, 6), (-1.6, 1.6), 10.5, 1.7).move_to(0.9 * UP)
+        taus, ws = [1.0, 1.9, 3.1], [1.0, 0.6, 0.35]
+        h_ax = make_axes((0, 6), (0, 1.1), 10.5, 0.9).move_to(0.65 * DOWN)
+        stems = VGroup(*[Line(h_ax.c2p(a, 0), h_ax.c2p(a, w)).set_stroke(PROBE_COLOR, 4) for a, w in zip(taus, ws)])
+        hl = txt("h(τ): the filter's response to a single click", 20, PROBE_COLOR).next_to(h_ax, DOWN, buff=0.12)
+        self.caption_during("Every filter has an impulse response h: what it outputs when you feed it one click.",
+                            ShowCreation(h_ax), LaggedStartMap(ShowCreation, stems, lag_ratio=0.3), FadeIn(hl), run_time=1.4)
+        copies = VGroup(*[curve_from_samples(ax, ts, w * pulse(a), GREY_B, 2) for a, w in zip(taus, ws)])
+        total = curve_from_samples(ax, ts, sum(w * pulse(a) for a, w in zip(taus, ws)), SIGNAL_COLOR, 3.5)
+        self.caption_during("The output is a delayed copy of the input for each spike, weighted by its height...",
+                            ShowCreation(ax), LaggedStartMap(ShowCreation, copies, lag_ratio=0.4), run_time=2.0)
+        self.caption_during("...all added up. That sum is called a convolution.", TransformFromCopy(copies, total), run_time=1.4)
+        conv = tex(r"y(t) = (h * s)(t) = \int h(\tau)\, s(t-\tau)\, d\tau", 40).move_to(2.4 * DOWN)
+        self.caption_during("Transform it, and each delay τ becomes the factor e^(−2πifτ) from before.", Write(conv), run_time=1.2)
+        prf = tex(r"\hat{y}(f) = \int h(\tau)\, e^{-2\pi i f\tau}\, d\tau \cdot \hat{s}(f) = \hat{h}(f)\, \hat{s}(f)", 36).move_to(2.4 * DOWN)
+        self.caption_during("So convolving sounds is the same as multiplying spectra, and H is just the transform of h.",
+                            ReplacementTransform(conv, prf), run_time=1.4)
+        self.caption("The next lesson's amp and speaker-cabinet models run on exactly this identity.")
+        self.end_scene(eq, ax, h_ax, stems, hl, copies, total, prf)
+
+
+# ===========================================================================
 # S5 · APPLICATION 2: compression (the idea behind MP3)
 # ===========================================================================
 class S5_Compression(LessonScene):
@@ -644,6 +878,45 @@ class S5_Compression(LessonScene):
         self.caption("...plus a model of what ears can't notice, making files about 10× smaller than a CD.", wait=3.5)
         self.wait_for_voice()
         self.play(*map(FadeOut, self.mobjects), run_time=1.0)
+
+
+# ===========================================================================
+# S5b · Parseval, then the lesson in five equations
+# ===========================================================================
+class S5b_InSymbols(ReadingScene):
+    def construct(self):
+        self.chapter_card("How much did we lose?", "Parseval's theorem", hold=1.0)
+        rng = np.random.default_rng(11)                    # the same bars as S5_Compression
+        harmonics = [Tone(200 * k, (1 / k ** 0.9) * rng.uniform(0.8, 1.0), rng.uniform(0, TAU)) for k in range(1, 13)]
+        grid = np.array([fq for fq in range(50, 5001, 50) if fq % 200 != 0])
+        detail_f = np.sort(rng.choice(grid, size=min(138, len(grid)), replace=False))
+        details = [Tone(fq, float(np.clip(rng.exponential(0.012) + 0.004, 0, 0.045)), rng.uniform(0, TAU)) for fq in detail_f]
+        amps = np.array([tn.amp for tn in harmonics + details])
+        par = tex(r"\overline{s(t)^2} = \sum_k \frac{A_k^2}{2}", 50).move_to(2.3 * UP)
+        self.caption_during("A sound's power is the same added up over time or over frequency.", Write(par), run_time=1.2)
+        self.caption("So dropping a bar removes exactly its A²/2 of power, and the error has exactly that power.")
+        keep = amps >= 0.06
+        share = (amps[keep] ** 2).sum() / (amps ** 2).sum()
+        bar = Rectangle(width=9, height=0.5).set_stroke(GRID, 2).move_to(0.4 * UP)
+        fill = Rectangle(width=9 * share, height=0.5).set_fill(GOOD_COLOR, 0.85).set_stroke(width=0).align_to(bar, LEFT).move_to(bar, coor_mask=np.array([0, 1, 0]))
+        lab = txt(f"keeping {keep.sum()} of {len(amps)} bars keeps {100 * share:.1f}% of the power", 26).next_to(bar, DOWN, buff=0.3)
+        self.caption_during("Small bars cost almost nothing. That is why compression works.", ShowCreation(bar), GrowFromEdge(fill, LEFT), FadeIn(lab), run_time=1.4)
+        self.finish_reading()
+        self.play(FadeOut(VGroup(par, bar, fill, lab)), run_time=0.5)
+        lines = VGroup(
+            VGroup(txt("A sound is a sum", 24, ACCENT), tex(r"s(t) = \sum_k A_k \sin(2\pi f_k t + \varphi_k)", 34)),
+            VGroup(txt("The transform finds the pieces", 24, ACCENT), tex(r"\hat{s}(f) = \int s(t)\, e^{-2\pi i f t}\, dt", 34)),
+            VGroup(txt("Samples lose nothing", 24, ACCENT), tex(r"f_s \ge 2W", 34)),
+            VGroup(txt("The FFT is fast", 24, ACCENT), tex(r"N \log_2 N \text{ instead of } N^2", 34)),
+            VGroup(txt("Filtering is multiplying", 24, ACCENT), tex(r"\hat{y}(f) = H(f)\,\hat{s}(f)", 34)),
+        )
+        for k, row in enumerate(lines):
+            y = 2.3 - 1.05 * k
+            row[0].move_to([-6.2, y, 0], aligned_edge=LEFT)
+            row[1].move_to([-1.2, y, 0], aligned_edge=LEFT)
+        self.caption_during("The whole lesson in five lines.", LaggedStartMap(FadeIn, lines, shift=0.2 * UP, lag_ratio=0.25), run_time=2.4)
+        self.wait(3.0)
+        self.end_scene(lines)
 
 
 # ===========================================================================

@@ -17,7 +17,7 @@
           "number": 1,
           "title": "The Fourier Transform",
           "summary": "How a computer hears the notes hiding inside a sound, and why that lets us clean up recordings and shrink music files.",
-          "includes": "5-minute video · build a chord · sweep a frequency detector · clean a noisy recording by ear",
+          "includes": "8-minute video · build a chord · sweep a frequency detector · hear aliasing · clean a noisy recording by ear · derivations of every equation",
           "video_file": "lesson-1-fourier.mp4",
           "video_source": "media/fourier_sound/high/fourier_sound_full.mp4"
         },
@@ -26,7 +26,7 @@
           "number": 2,
           "title": "The Maths of Metal",
           "summary": "Why distortion, power chords and speaker cabinets are all about the Fourier transform, told with one ringing E5 chord.",
-          "includes": "6-minute video · a live amp in your browser · fifths vs thirds under distortion",
+          "includes": "9-minute video · a live amp in your browser · fifths vs thirds under distortion · derivations of every equation",
           "video_file": "lesson-2-metal.mp4",
           "video_source": "media/maths_of_metal/high/maths_of_metal_full.mp4"
         },

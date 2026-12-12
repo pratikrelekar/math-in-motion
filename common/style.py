@@ -7,6 +7,7 @@ picks it up, the way MLU-Explain keeps one visual language across articles.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -173,8 +174,12 @@ class LessonScene(Scene):
         gap = self.voice_end + VOICE_GAP - self.get_time()
         if gap > 0.02:
             self.wait(gap)
-        self._sound(clip["file"], 0.0, "voice")
-        self.voice_end = self.get_time() + clip["dur"]
+        dur = clip["dur"]
+        if VOICE_ON:
+            self._sound(clip["file"], 0.0, "voice")
+        elif key == "title":
+            dur = min(dur, TITLE_HOLD)
+        self.voice_end = self.get_time() + dur
 
     def wait_for_voice(self, pad: float = 0.5):
         """Hold the picture until the narrator has finished (call before the scene's last fade)."""
@@ -259,6 +264,11 @@ class LessonScene(Scene):
 # ---------------------------------------------------------------------------
 VOICE_GAP = 0.35            # seconds of breath between one sentence and the next
 NARRATION_MANIFEST = Path(__file__).resolve().parent.parent / "assets" / "narration" / "manifest.json"
+# Captions only (the default): the voice clips are placeholders until the author records narration, so no
+# voice is played. Each scene keeps the timing its clips gave it, so the captions stay up long enough to read
+# and a recorded voice can later be dropped onto the same timeline. Set MIM_VOICE=on to hear the clips.
+VOICE_ON = os.environ.get("MIM_VOICE", "off").lower() == "on"
+TITLE_HOLD = 3.0            # captions only: hold a chapter card this long, not as long as its spoken title
 _narration_cache = None
 
 

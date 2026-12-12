@@ -8,10 +8,15 @@ computed from the very audio they hear.
 
   M1_CleanVsDistorted   hook: one E5 power chord, clean vs through a high-gain amp
   M2_FourierOfTheChord  the Fourier transform, live: finding the notes inside the clean E5
+  M2b_LiveSpectrum      what a live spectrum computes: the short-time transform, the Hann window, leakage
   M3_ClippingHarmonics  squashing a wave creates harmonics (odd, then even)
+  M3b_WhyOdd            the proof: symmetry, a power series, the square wave; bias; aliasing and oversampling
   M4_PowerChords        why fifths survive distortion and thirds turn to mud
+  M4b_WhereTonesLand    intermodulation m f1 + n f2; 3:2 keeps every tone on one family; what listeners report
   M5_ScoopedMids        the classic metal EQ, as a curve on the spectrum
   M6_CabSim             a speaker cab = an impulse response = a spectrum to multiply
+  M6b_Biquads           inside the tone knobs: the biquad filter and the peaking-EQ formula
+  M6c_InSymbols         the lesson in five equations
   M7_Recap
 
     manimgl lessons/metal/maths_of_metal.py M4_PowerChords -w
@@ -30,6 +35,7 @@ from common.style import *  # noqa: E402,F403
 from common import audio  # noqa: E402
 from common import guitar as gtr  # noqa: E402
 from common import amps  # noqa: E402
+from common.captions import ReadingScene, tex, source_card  # noqa: E402
 
 # The amp every distorted sound in this lesson goes through (see common/amps.py:
 # amps.EVH5150_STYLE, amps.JCM800_STYLE, amps.ENGL_STYLE).
@@ -100,6 +106,42 @@ def waveform(axes, samples, color, n_bins=480, t0=0.0):
     shape = Polygon(*pts)
     shape.set_fill(color, 0.85).set_stroke(color, 0.5)
     return shape
+
+
+
+def log_axes(f_lo, f_hi, y_lo, y_hi, width, height):
+    """Axes with a log-frequency x axis that starts at 0 (x = log10(f / f_lo))."""
+    ax = make_axes((0, np.log10(f_hi / f_lo)), (y_lo, y_hi), width, height)
+    ax.f_lo = f_lo
+    ax.fx = lambda f: np.log10(np.asarray(f, float) / f_lo)
+    return ax
+
+
+def cookbook(kind, f0, q, gain_db, f, sr=48000):
+    """|H| of an Audio-EQ-Cookbook biquad (Bristow-Johnson), evaluated at frequencies f."""
+    A = 10 ** (gain_db / 40)
+    w0 = 2 * np.pi * f0 / sr
+    cw, sw = np.cos(w0), np.sin(w0)
+    if kind == "peaking":
+        al = sw / (2 * q)
+        b = [1 + al * A, -2 * cw, 1 - al * A]
+        a = [1 + al / A, -2 * cw, 1 - al / A]
+    elif kind == "lowshelf":                                  # shelf slope S = 1, as Web Audio uses
+        al = sw / 2 * np.sqrt(2)
+        sA = 2 * np.sqrt(A) * al
+        b = [A * ((A + 1) - (A - 1) * cw + sA), 2 * A * ((A - 1) - (A + 1) * cw), A * ((A + 1) - (A - 1) * cw - sA)]
+        a = [(A + 1) + (A - 1) * cw + sA, -2 * ((A - 1) + (A + 1) * cw), (A + 1) + (A - 1) * cw - sA]
+    else:
+        raise ValueError(kind)
+    z = np.exp(-2j * np.pi * np.asarray(f, float) / sr)
+    return np.abs((b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z))
+
+
+def spectrum_db(x, sr, nfft=None, window=True):
+    n = len(x)
+    w = np.sin(np.pi * np.arange(n) / n) ** 2 if window else np.ones(n)
+    X = np.abs(np.fft.rfft(x * w, nfft or n))
+    return np.fft.rfftfreq(nfft or n, 1 / sr), 20 * np.log10(X / X.max() + 1e-9)
 
 
 class SpecAxes:
@@ -371,6 +413,55 @@ class M2_FourierOfTheChord(LessonScene):
 # ===========================================================================
 # M3 · Clipping creates harmonics
 # ===========================================================================
+
+# ===========================================================================
+# M2b · What a live spectrum computes
+# ===========================================================================
+class M2b_LiveSpectrum(ReadingScene):
+    def construct(self):
+        self.chapter_card("What the live spectrum computes", "The short-time Fourier transform", hold=1.0)
+        ts = np.linspace(0, 1, 1200)
+        sig = np.exp(-2.2 * ts) * (np.sin(TAU * 18 * ts) + 0.5 * np.sin(TAU * 27 * ts) + 0.25 * np.sin(TAU * 36 * ts + 1))
+        ax = make_axes((0, 1), (-1.9, 1.9), 11.5, 2.2).move_to(1.9 * UP)
+        wave = curve_from_samples(ax, ts, sig, CLEAN_COLOR, 2)
+        pos = ValueTracker(0.1)
+        W = 0.16
+        def win():
+            c = pos.get_value()
+            xs = np.linspace(c - W / 2, c + W / 2, 80)
+            return curve_from_samples(ax, xs, 1.8 * np.sin(np.pi * (xs - c + W / 2) / W) ** 2, SIGNAL_COLOR, 3)
+        wm = always_redraw(win)
+        self.caption_during("A note changes as it rings, so a live display doesn't transform the whole recording.",
+                            ShowCreation(ax), ShowCreation(wave), run_time=1.2)
+        self.caption_during("It takes a short slice, tapers its ends with a window, and transforms that, sliding along.",
+                            FadeIn(wm), ApplyMethod(pos.set_value, 0.9, rate_func=linear), run_time=4.0)
+        stft = tex(r"X_m[k] = \sum_{n=0}^{N-1} x[n + mH]\, w[n]\, e^{-2\pi i k n/N}, \qquad w[n] = \sin^2\left(\frac{\pi n}{N}\right)", 34).move_to(0.15 * DOWN)
+        self.caption_during("Slice m starts at sample mH; w is the taper, a Hann window.", Write(stft), run_time=1.4)
+        self.finish_reading()
+        wm.clear_updaters()
+        self.play(FadeOut(VGroup(ax, wave, wm)), stft.animate.move_to(2.6 * UP), run_time=0.6)
+
+        sr, n = 8000, 512
+        x = np.sin(TAU * 1003.7 * np.arange(n) / sr)          # a tone that falls between two bins
+        f1, d_rect = spectrum_db(x, sr, 8192, window=False)
+        _, d_hann = spectrum_db(x, sr, 8192, window=True)
+        keep = (f1 > 500) & (f1 < 1500)
+        sx = make_axes((0, 1000), (-90, 5), 10.5, 3.0).move_to(0.35 * DOWN)
+        cr = curve_from_samples(sx, f1[keep] - 500, np.maximum(d_rect[keep], -90), DIST_COLOR, 2.2)
+        ch = curve_from_samples(sx, f1[keep] - 500, np.maximum(d_hann[keep], -90), PROBE_COLOR, 2.6)
+        lr = txt("cut off abruptly", 20, DIST_COLOR).next_to(sx.c2p(120, -18), UP, buff=0.05)
+        lh = txt("tapered (Hann)", 20, PROBE_COLOR).next_to(sx.c2p(120, -62), UP, buff=0.05)
+        ticks = VGroup(*[txt(lab, 18, MUTED).next_to(sx.c2p(v, -90), DOWN, buff=0.1) for v, lab in ((0, "500 Hz"), (500, "1 kHz"), (1000, "1.5 kHz"))])
+        dbl = VGroup(*[txt(f"{v} dB", 16, MUTED).next_to(sx.c2p(0, v), LEFT, buff=0.1) for v in (0, -40, -80)])
+        self.caption_during("Why taper? One pure tone, sliced two ways. Cut off abruptly, its energy smears everywhere.",
+                            ShowCreation(sx), FadeIn(ticks), FadeIn(dbl), ShowCreation(cr), FadeIn(lr), run_time=1.6)
+        self.caption_during("Tapered, the smear ('leakage') falls away fast, at the cost of a slightly wider peak.",
+                            ShowCreation(ch), FadeIn(lh), run_time=1.4)
+        self.caption("The panels in this lesson use slices of 4,096 samples: about 90 ms, with bins about 11 Hz apart.")
+        self.end_scene(stft, sx, cr, ch, lr, lh, ticks, dbl)
+
+
+
 class M3_ClippingHarmonics(LessonScene):
     def construct(self):
         F0 = gtr.hz(gtr.midi("E2"))          # 82.4 Hz, the low E string
@@ -459,6 +550,90 @@ def axis_labels_for(axes, xs, labels, size=16):
 # ===========================================================================
 # M4 · Power chords vs thirds (intermodulation)
 # ===========================================================================
+
+# ===========================================================================
+# M3b · Why an even squash makes only odd harmonics; bias; aliasing
+# ===========================================================================
+class M3b_WhyOdd(ReadingScene):
+    def construct(self):
+        self.chapter_card("Why only odd harmonics?", "Symmetry, a power series and a square wave", hold=1.0)
+        curve_eq = tex(r"y = \frac{\tanh\left(g\,(x + b)\right)}{\tanh\left(g\,(1 + |b|)\right)}", 40).move_to(2.5 * UP + 3.3 * RIGHT)
+        cax = make_axes((-1, 1), (-1.1, 1.1), 3.6, 3.6).move_to(0.6 * UP + 3.6 * LEFT)
+        xs = np.linspace(-1, 1, 200)
+        curves = VGroup(*[curve_from_samples(cax, xs, np.tanh(g * xs) / np.tanh(g), c, 2.6)
+                          for g, c in ((1, GREY_B), (3, CLEAN_COLOR), (12, DIST_COLOR))])
+        gl = VGroup(*[txt(f"g = {g}", 18, c) for g, c in ((1, GREY_B), (3, CLEAN_COLOR), (12, DIST_COLOR))]).arrange(DOWN, buff=0.08, aligned_edge=LEFT).next_to(cax, RIGHT, buff=0.15).align_to(cax, DOWN)
+        self.caption_during("The squash curve in this lesson is a scaled tanh, with gain g and bias b.",
+                            ShowCreation(cax), LaggedStartMap(ShowCreation, curves, lag_ratio=0.3), FadeIn(gl), Write(curve_eq), run_time=1.8)
+        self.caption("Low gain barely bends the wave. High gain flattens it towards a square.")
+        sym = tex(r"F(-x) = -F(x) \;\Longrightarrow\; y(\theta + \pi) = -\,y(\theta)", 36).move_to(1.1 * UP + 3.3 * RIGHT)
+        self.caption_during("With no bias the curve is odd, so half a cycle later the output exactly flips.", Write(sym), run_time=1.2)
+        even = tex(r"\sin 2(\theta + \pi) = +\sin 2\theta", 34).next_to(sym, DOWN, buff=0.4)
+        self.caption_during("An even harmonic repeats every half cycle instead of flipping, so it can't be in there.", Write(even), run_time=1.2)
+        self.finish_reading()
+        self.play(FadeOut(VGroup(cax, curves, gl, sym, even)), curve_eq.animate.scale(0.8).move_to(2.85 * UP), run_time=0.5)
+
+        ser = tex(r"\tanh u = u - \frac{u^3}{3} + \frac{2u^5}{15} - \cdots", 38).move_to(1.65 * UP + 3.2 * LEFT)
+        tri = tex(r"\sin^3\theta = \frac{3\sin\theta - \sin 3\theta}{4}", 38).move_to(1.65 * UP + 3.2 * RIGHT)
+        self.caption_during("Where do the odd ones come from? Expand the curve as a power series...", Write(ser), run_time=1.2)
+        self.caption_during("...and the cubic term turns a note into itself plus a new tone at 3f. The u⁵ term adds 5f.", Write(tri), run_time=1.2)
+        sq_ax = make_axes((0, TAU * 2), (-1.4, 1.4), 10.5, 2.0).move_to(0.65 * DOWN)
+        th = np.linspace(0, TAU * 2, 900)
+        nterms = ValueTracker(1)
+        def partial():
+            k = int(round(nterms.get_value()))
+            y = sum(np.sin((2 * j + 1) * th) / (2 * j + 1) for j in range(k)) * 4 / np.pi
+            return curve_from_samples(sq_ax, th, y, DIST_COLOR, 2.6)
+        pm = always_redraw(partial)
+        sqf = tex(r"\text{sq}(\theta) = \frac{4}{\pi}\left(\sin\theta + \frac{\sin 3\theta}{3} + \frac{\sin 5\theta}{5} + \cdots\right)", 34).move_to(2.55 * DOWN)
+        nl = always_redraw(lambda: txt(f"odd harmonics: {int(round(nterms.get_value()))}", 20, MUTED).move_to(sq_ax.get_corner(UR) + 0.25 * UP + 1.0 * LEFT))
+        self.caption_during("Turn the gain right up and you approach a square wave: every odd harmonic, fading as 1/n.",
+                            ShowCreation(sq_ax), FadeIn(pm), FadeIn(nl), Write(sqf), run_time=1.4)
+        self.play(ApplyMethod(nterms.set_value, 12, rate_func=linear), run_time=3.0)
+        pm.clear_updaters(); nl.clear_updaters()
+        bias = tex(r"\text{with bias: } x^2 \text{ term}, \quad \sin^2\theta = \frac{1 - \cos 2\theta}{2}", 36).move_to(2.55 * DOWN)
+        self.caption_during("Add a bias and the series gains an x² term, which puts energy at 2f: even harmonics.",
+                            ReplacementTransform(sqf, bias), run_time=1.2)
+        card = source_card("Pakarinen & Yeh 2009", "Symmetric clipping: odd harmonics. Asymmetric: even and odd.").move_to(1.55 * DOWN)
+        self.play(FadeOut(VGroup(sq_ax, pm, nl)), FadeIn(card), run_time=0.6)
+        self.finish_reading()
+        self.play(FadeOut(VGroup(ser, tri, bias, card, curve_eq)), run_time=0.5)
+
+        # aliasing in a digital amp: hard-squash a high note at 44.1 kHz, with and without oversampling
+        from scipy.signal import resample_poly
+        f0, sr, dur = 1244.5, 44100, 1.2                      # D#6
+        n = np.arange(int(sr * dur))
+        naive = np.tanh(12 * np.sin(TAU * f0 * n / sr))
+        n8 = np.arange(int(sr * 8 * dur))
+        over = resample_poly(np.tanh(12 * np.sin(TAU * f0 * n8 / (sr * 8))), 1, 8)
+        fr, dn = spectrum_db(naive[:16384], sr)
+        _, do = spectrum_db(over[:16384], sr)
+        keep = fr <= 22050
+        axs = [make_axes((0, 22050), (-100, 5), 5.4, 2.6).move_to(c) for c in (3.2 * LEFT + 0.35 * UP, 3.2 * RIGHT + 0.35 * UP)]
+        harm = [VGroup(*[DashedLine(a.c2p(k * f0, -100), a.c2p(k * f0, 5), dash_length=0.05).set_stroke(ACCENT, 1, 0.45)
+                         for k in range(1, 18, 2)]) for a in axs]
+        sp = [curve_from_samples(a, fr[keep], np.maximum(d[keep], -100), c, 1.4) for a, d, c in ((axs[0], dn, DIST_COLOR), (axs[1], do, CLEAN_COLOR))]
+        heads = [txt(s, 22, c).next_to(a, UP, buff=0.15) for a, s, c in ((axs[0], "squashed at 44.1 kHz", DIST_COLOR), (axs[1], "squashed at 8 × 44.1 kHz, then filtered", CLEAN_COLOR))]
+        tk = VGroup(*[txt(s, 16, MUTED).next_to(a.c2p(v, -100), DOWN, buff=0.08) for a in axs for v, s in ((0, "0"), (11025, "11 kHz"), (22050, "22 kHz"))])
+        self.caption_during("One catch for digital amps: squashing creates harmonics with no upper limit.",
+                            *[ShowCreation(a) for a in axs], FadeIn(tk), run_time=1.0)
+        self.caption_during("Above half the sample rate they fold back down, landing between the real harmonics (dashed).",
+                            ShowCreation(sp[0]), FadeIn(harm[0]), FadeIn(heads[0]), run_time=1.4)
+        y = np.r_[naive / np.abs(naive).max() * 0.5, np.zeros(int(0.4 * sr))]
+        self.play_sound(audio.write_wav("m3b_aliased", y, sr), gain=-14, after_voice=False)
+        self.wait(1.2)
+        self.caption_during("The fix is oversampling: squash at a higher rate, filter, then come back down.",
+                            ShowCreation(sp[1]), FadeIn(harm[1]), FadeIn(heads[1]), run_time=1.4)
+        self.play_sound(audio.write_wav("m3b_oversampled", over / np.abs(over).max() * 0.5, sr), gain=-14, after_voice=False)
+        self.wait(1.2)
+        card2 = source_card("Pakarinen & Yeh 2009", "One early commercial modeller squashed at 249.6 kHz, eight times its normal rate.").move_to(2.35 * DOWN)
+        self.play(FadeIn(card2), run_time=0.5)
+        self.finish_reading()
+        self.wait(1.5)
+        self.end_scene(*axs, *harm, *sp, *heads, tk, card2)
+
+
+
 class M4_PowerChords(LessonScene):
     def construct(self):
         root = gtr.hz(gtr.midi("E2"))           # 82.4 Hz
@@ -552,6 +727,74 @@ class M4_PowerChords(LessonScene):
 # ===========================================================================
 # M5 · Scooped mids: EQ as a curve on the spectrum
 # ===========================================================================
+
+# ===========================================================================
+# M4b · Where the new tones land
+# ===========================================================================
+class M4b_WhereTonesLand(ReadingScene):
+    def construct(self):
+        self.chapter_card("Where the new tones land", "Intermodulation, in one line of algebra", hold=1.0)
+        e1 = tex(r"x = a\cos(2\pi f_1 t) + b\cos(2\pi f_2 t), \qquad y = c_1 x + c_2 x^2 + c_3 x^3 + \cdots", 34).move_to(2.6 * UP)
+        self.caption_during("Feed two notes through the squash and expand it as a power series.", Write(e1), run_time=1.4)
+        e2 = tex(r"\text{every new tone sits at } m f_1 + n f_2 \qquad (m, n \text{ integers})", 36).move_to(1.75 * UP)
+        self.caption_during("Multiplying cosines makes sums and differences of their frequencies, at every order.", Write(e2), run_time=1.2)
+        self.finish_reading()
+        E, B, Gs = 82.41, 123.47, 103.83
+        g = E / 2
+        def products(f1, f2):
+            out = set()
+            for m in range(-3, 4):
+                for nn in range(-3, 4):
+                    if abs(m) + abs(nn) <= 3 and (m, nn) != (0, 0):
+                        f = m * f1 + nn * f2
+                        if 5 < f < 400:
+                            out.add(round(f, 2))
+            return sorted(out)
+        rows = []
+        for k, (f2, name, col) in enumerate(((B, "E + B, the fifth", CLEAN_COLOR), (Gs, "E + G♯, the major third", DIST_COLOR))):
+            a = make_axes((0, 400), (0, 1), 12.0, 1.0).move_to((0.15 - 1.75 * k) * UP)
+            fam = VGroup(*[Line(a.c2p(j * g, 0), a.c2p(j * g, 1)).set_stroke(ACCENT, 1.4, 0.45) for j in range(1, int(400 / g) + 1)])
+            dots = VGroup(*[Dot(a.c2p(f, 0.5), radius=0.065).set_color(col) for f in products(E, f2)])
+            lab = txt(name, 22, col).next_to(a, UP, buff=0.08).align_to(a, LEFT)
+            rows.append(VGroup(a, fam, dots, lab))
+        tk = VGroup(*[txt(f"{v} Hz", 16, MUTED).next_to(rows[1][0].c2p(v, 0), DOWN, buff=0.08) for v in (0, 100, 200, 300, 400)])
+        famlab = txt("teal lines: the harmonic family of 41.2 Hz, an octave below the low E", 20, ACCENT).move_to(2.75 * DOWN)
+        self.caption_during("For E and B the ratio is 3:2. Every product is (2m + 3n) × 41.2 Hz: all on one family.",
+                            FadeIn(rows[0][0]), FadeIn(rows[0][1]), FadeIn(rows[0][3]), LaggedStartMap(FadeIn, rows[0][2], lag_ratio=0.05), FadeIn(famlab), run_time=2.0)
+        self.caption_during("For E and G♯, many of the products fall between those lines.",
+                            FadeIn(rows[1][0]), FadeIn(rows[1][1]), FadeIn(rows[1][3]), LaggedStartMap(FadeIn, rows[1][2], lag_ratio=0.05), FadeIn(tk), run_time=2.0)
+        self.finish_reading()
+        self.play(FadeOut(VGroup(*rows, tk, famlab, e2)), run_time=0.5)
+        et = VGroup(
+            VGroup(tex(r"\text{fifth: } 2^{7/12} \approx 1.4983", 36), txt("0.1% flat of 3/2: products within 0.3 Hz of the family; beats slower than once in 3 s", 22)),
+            VGroup(tex(r"\text{major third: } 2^{4/12} \approx 1.2599", 36), txt("0.8% sharp of 5/4: products miss even a finer family by 0.8 to 1.6 Hz; beats once or twice a second", 22)),
+        )
+        for r in et:
+            r.arrange(DOWN, buff=0.15)
+        et.arrange(DOWN, buff=0.55).move_to(0.5 * UP)
+        self.caption_during("Guitars use equal temperament, so the ratios are not exact. The fifth barely notices.",
+                            FadeIn(et[0], shift=0.2 * UP), run_time=1.2)
+        self.caption_during("The third does: its new tones beat against each other.", FadeIn(et[1], shift=0.2 * UP), run_time=1.2)
+        self.finish_reading()
+        self.play(FadeOut(et), FadeOut(e1), run_time=0.5)
+        card = source_card("Herbst 2019, Music Perception", "171 listeners rated real guitar chords through valve amps (out of 10)")
+        card.move_to(2.4 * UP)
+        tab = VGroup(
+            VGroup(txt("", 24), txt("power chord", 24, CLEAN_COLOR), txt("major chord", 24, DIST_COLOR)),
+            VGroup(txt("clean", 24, MUTED), txt("7.40", 30), txt("7.52", 30)),
+            VGroup(txt("heavy distortion", 24, MUTED), txt("6.06", 30), txt("5.61", 30)),
+        )
+        for r in tab:
+            for j, c in enumerate(r):
+                c.move_to([(-3.2, 0.6, 3.2)[j], 0, 0])
+        tab.arrange(DOWN, buff=0.45).move_to(0.35 * UP)
+        self.caption_during("What do listeners hear? Clean, major chords edged power chords slightly.", FadeIn(card), FadeIn(tab[:2]), run_time=1.2)
+        self.caption_during("With heavy distortion power chords came out ahead, and the gap grew with distortion.", FadeIn(tab[2]), run_time=1.0)
+        self.caption("A real preference, but modest next to how much listeners disagreed: the maths explains a habit, not a law.")
+        self.end_scene(card, tab)
+
+
+
 class M5_ScoopedMids(LessonScene):
     def construct(self):
         flat = e5_metal()
@@ -668,6 +911,70 @@ class M6_CabSim(LessonScene):
 # ===========================================================================
 # M7 · Recap
 # ===========================================================================
+
+# ===========================================================================
+# M6b · Inside the tone knobs: biquads
+# ===========================================================================
+class M6b_Biquads(ReadingScene):
+    def construct(self):
+        self.chapter_card("Inside the tone knobs", "The biquad filter", hold=1.0)
+        de = tex(r"y[n] = \frac{b_0 x[n] + b_1 x[n-1] + b_2 x[n-2] - a_1 y[n-1] - a_2 y[n-2]}{a_0}", 36).move_to(2.6 * UP)
+        self.caption_during("Most EQ knobs are biquads: each output sample mixes the last three inputs and the last two outputs.",
+                            Write(de), run_time=1.4)
+        hz = tex(r"H(z) = \frac{b_0 + b_1 z^{-1} + b_2 z^{-2}}{a_0 + a_1 z^{-1} + a_2 z^{-2}}, \qquad z = e^{2\pi i f / f_s}", 36).move_to(1.5 * UP)
+        self.caption_during("Its transfer function is the EQ curve: set z to a frequency and read off the gain.", Write(hz), run_time=1.4)
+        pk = VGroup(tex(r"A = 10^{G/40}, \quad \omega_0 = \frac{2\pi f_0}{f_s}, \quad \alpha = \frac{\sin\omega_0}{2Q}", 32),
+                    tex(r"b_0 = 1 + \alpha A, \ b_1 = -2\cos\omega_0, \ b_2 = 1 - \alpha A, \quad a_0 = 1 + \frac{\alpha}{A}, \ a_1 = -2\cos\omega_0, \ a_2 = 1 - \frac{\alpha}{A}", 28)).arrange(DOWN, buff=0.25).move_to(0.05 * DOWN)
+        self.caption_during("A 'mids' knob is a peaking filter, with these coefficients from the Audio EQ Cookbook.", Write(pk), run_time=1.6)
+        self.caption("At the centre frequency the gain is exactly A², which is G decibels. Far away it returns to 1.")
+        card = source_card("Bristow-Johnson, Audio EQ Cookbook", "W3C Working Group Note; the formulas web browsers use").move_to(1.75 * DOWN)
+        self.play(FadeIn(card), run_time=0.5)
+        self.finish_reading()
+        self.play(FadeOut(VGroup(de, hz, pk, card)), run_time=0.5)
+
+        ax = log_axes(40, 12000, -14, 10, 11.0, 4.0).move_to(0.35 * UP)
+        f = np.geomspace(40, 12000, 300)
+        X = ax.fx(f)
+        zero = DashedLine(ax.c2p(0, 0), ax.c2p(ax.fx(12000), 0), dash_length=0.08).set_stroke(GREY_B, 1)
+        tk = VGroup(*[txt(s, 18, MUTED).next_to(ax.c2p(ax.fx(v), -14), DOWN, buff=0.1) for v, s in ((100, "100 Hz"), (1000, "1 kHz"), (10000, "10 kHz"))])
+        dbl = VGroup(*[txt(f"{v:+d} dB", 16, MUTED).next_to(ax.c2p(0, v), LEFT, buff=0.1) for v in (-10, 0, 10)])
+        G = ValueTracker(0.0)
+        parts = [("lowshelf", 90, 0.7, lambda: 5.0, GREY_B), ("peaking", 750, 0.8, lambda: G.get_value(), PROBE_COLOR), ("peaking", 3000, 0.9, lambda: 3.0, GREY_B)]
+        each = [always_redraw(lambda k=k, c=c, f0=f0, q=q, gfn=gfn: curve_from_samples(ax, X, 20 * np.log10(cookbook(k, f0, q, gfn(), f)), c, 1.8))
+                for k, f0, q, gfn, c in parts]
+        total = always_redraw(lambda: curve_from_samples(ax, X, sum(20 * np.log10(cookbook(k, f0, q, gfn(), f)) for k, f0, q, gfn, _ in parts), SIGNAL_COLOR, 3.5))
+        lab = always_redraw(lambda: VGroup(txt("mids at 750 Hz:", 22, PROBE_COLOR), DecimalNumber(G.get_value(), num_decimal_places=1, font_size=28).set_color(INK),
+                                           txt("dB", 22, MUTED)).arrange(RIGHT, buff=0.12).next_to(ax, UP, buff=0.25))
+        self.caption_during("A metal tone stack: a bass shelf, the mids, and a presence peak. Grey: each filter alone.",
+                            ShowCreation(ax), FadeIn(zero), FadeIn(tk), FadeIn(dbl), *[FadeIn(e) for e in each], FadeIn(lab), run_time=1.4)
+        self.caption_during("Filters in a row multiply, so in decibels their curves add: the yellow total.", FadeIn(total), run_time=1.0)
+        self.caption_during("Now scoop the mids.", ApplyMethod(G.set_value, -9.0, rate_func=smooth), run_time=3.0)
+        prod = tex(r"H_{\text{rig}}(f) = \prod_i H_i(f)", 38).move_to(2.55 * DOWN)
+        self.caption_during("A speaker-cabinet model is the same idea with more filters, or one measured impulse response.", Write(prod), run_time=1.2)
+        for m in (*each, total, lab):
+            m.clear_updaters()
+        self.end_scene(ax, zero, tk, dbl, *each, total, lab, prod)
+
+
+class M6c_InSymbols(ReadingScene):
+    def construct(self):
+        lines = VGroup(
+            VGroup(txt("An even squash keeps odd harmonics", 24, ACCENT), tex(r"F(-x) = -F(x) \Rightarrow y(\theta + \pi) = -y(\theta)", 32)),
+            VGroup(txt("A bias adds even ones", 24, ACCENT), tex(r"\sin^2\theta = \frac{1 - \cos 2\theta}{2}", 32)),
+            VGroup(txt("Two notes make new tones", 24, ACCENT), tex(r"m f_1 + n f_2", 32)),
+            VGroup(txt("A 3:2 fifth keeps them on one family", 24, ACCENT), tex(r"(2m + 3n)\, g, \quad g = f_1 / 2", 32)),
+            VGroup(txt("Every tone stage multiplies", 24, ACCENT), tex(r"H_{\text{rig}}(f) = \prod_i H_i(f)", 32)),
+        )
+        for k, row in enumerate(lines):
+            y = 2.3 - 1.05 * k
+            row[0].move_to([-6.3, y, 0], aligned_edge=LEFT)
+            row[1].move_to([0.3, y, 0], aligned_edge=LEFT)
+        self.caption_during("The whole lesson in five lines.", LaggedStartMap(FadeIn, lines, shift=0.2 * UP, lag_ratio=0.25), run_time=2.4)
+        self.wait(3.0)
+        self.end_scene(lines)
+
+
+
 class M7_Recap(LessonScene):
     def construct(self):
         def card(title, body, graphic):

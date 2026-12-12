@@ -1,6 +1,6 @@
 # Math in Motion
 
-The hidden maths behind everyday technology, animated. Each lesson is a narrated
+The hidden maths behind everyday technology, animated. Each lesson is a captioned
 video made with 3Blue1Brown's [ManimGL](https://github.com/3b1b/manim) plus an
 interactive page where readers can hear and play with the idea themselves.
 
@@ -88,10 +88,15 @@ the lesson file (`gtr.DEFAULT_AMP = amps.ENGL_STYLE`, `amps.EVH5150_STYLE` or
 |---|---|
 | `M1_CleanVsDistorted` | The E5 clean, then through the amp; a zoom showing the amp flattening the wave's peaks |
 | `M2_FourierOfTheChord` | The Fourier transform, live on the clean E5: test wave, green/red product bars, a sweep that traces the spectrum (E 82, B 123, E 165 plus harmonics), then the formula |
+| `M2b_LiveSpectrum` | The short-time Fourier transform: a sliding Hann window, the formula, and leakage with and without the taper |
 | `M3_ClippingHarmonics` | A gain knob bends the squash curve, a pure low-E tone turns square, and odd harmonics appear; an off-centre valve bias adds even harmonics |
+| `M3b_WhyOdd` | Proof that an odd squash curve keeps only odd harmonics; the tanh power series; a square wave built term by term; bias and 2f; aliasing vs oversampling, with sound |
 | `M4_PowerChords` | E + B vs E + G# through distortion: sum/difference tones land on the root's 41 Hz grid for the fifth, between the lines for the third |
+| `M4b_WhereTonesLand` | Intermodulation m f1 + n f2; the fifth's products on one 41.2 Hz family, the third's off it; equal temperament; Herbst (2019) listener ratings |
 | `M5_ScoopedMids` | The distorted E5's averaged spectrum reshaped live by the V-shaped EQ |
 | `M6_CabSim` | Fizzy amp output, the cab's impulse response, its Fourier transform, and the multiplied result |
+| `M6b_Biquads` | The biquad difference equation and transfer function; Audio EQ Cookbook peaking coefficients; a tone stack whose dB curves add as the mids are scooped |
+| `M6c_InSymbols` | The lesson in five equations |
 | `M7_Recap` | Three take-away cards |
 
 
