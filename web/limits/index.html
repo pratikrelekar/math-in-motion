@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting Infinitely Close · Math in Motion</title>
+<meta name="description" content="Limits from scratch: what it means to get infinitely close, 0/0 made meaningful, speed at an instant, how computers stop at 16 digits, Big-O and limits at infinity, and the long-run stability of bridges.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-600.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/mim.css">
+<style>
+  .tex, .texd { font-family: var(--serif); }
+  .texd { display: block; text-align: center; margin: 1.3rem 0; overflow-x: auto; overflow-y: hidden; font-size: 1.12rem; padding: 0.2rem 0; }
+  .derive { background: var(--paper-2); border-radius: var(--radius); padding: 0.4rem 1.1rem 0.6rem; margin: 1.4rem 0; }
+  .derive summary { cursor: pointer; font: 600 0.95rem/1.4 var(--sans); padding: 0.55rem 0; }
+  .derive[open] summary { margin-bottom: 0.2rem; }
+  .sources { font: 400 0.92rem/1.6 var(--sans); color: var(--ink-2); }
+  .sources li { margin-bottom: 0.35rem; }
+  .verdict { font: 600 1rem/1.4 var(--sans); }
+  select.pick { font: 500 0.9rem var(--sans); padding: 0.45rem 0.6rem; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); }
+  .vals { border-collapse: collapse; font: 500 0.85rem/1.25 var(--sans); color: var(--scope-ink); font-variant-numeric: tabular-nums; width: 100%; }
+  .vals th { color: var(--scope-dim); font-weight: 500; text-align: right; padding: 0.2rem 0.5rem; }
+  .vals td { text-align: right; padding: 0.2rem 0.5rem; }
+  .vals .ok { color: var(--pos); }
+  .vals .dim { color: var(--scope-dim); }
+  .tablewrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Lesson navigation">
+  <a href="../index.html">Math in Motion</a>
+  <a href="../forecasts/index.html">Previous lesson: Why Forecasts Run Out</a>
+</nav>
+
+<header class="hero">
+  <div class="wide">
+    <h1>Getting Infinitely<br>Close</h1>
+    <p class="dek">Limits, from scratch: how to give 0/0 a meaning, how a speedometer reads speed at a single instant, how your calculator knows when to stop, why some programs scale and others don't, and why a bridge can start to sway with a crowd on it.</p>
+    <canvas class="hero-wave" id="hero" aria-label="The curve sin(x)/x, zooming in a thousandfold towards x = 0. The curve flattens onto the height 1, where a single point is missing."></canvas>
+    <p class="hero-hint">sin(x)/x, zooming a thousandfold towards x = 0. The point at 0 is missing, yet the curve closes in on height 1. Click to zoom again.</p>
+  </div>
+</header>
+
+<figure class="video">
+  <video controls preload="metadata" playsinline poster="assets/poster.jpg">
+    <source src="videos/lesson-9-limits.mp4" type="video/mp4">
+  </video>
+  <figcaption>The video version, with the maths on screen. Below, every step with its derivation, and instruments you can play with.</figcaption>
+</figure>
+
+<main>
+<section class="col">
+  <h2>The maths underneath everything else</h2>
+  <p>Almost every lesson in this series has leaned on calculus without saying so. The Fourier transform in Lesson 1 is an integral. The weather model in Lesson 6 is a set of derivatives, and its forecast horizon is a limit. This chapter goes back and builds the three tools properly: limits here, derivatives in Lesson 10 and integrals in Lesson 11.</p>
+  <p>Limits come first because the other two are built from them. A derivative is the limit of an average rate of change, and an integral is the limit of a sum. Along the way you'll see where limits do real work on their own: inside calculators, in the analysis of algorithms, and in deciding whether a structure will settle down or shake itself apart.</p>
+</section>
+
+<section class="col">
+  <h2>1. Close in, never land</h2>
+  <p>Walk halfway to a wall, then half of what's left, then half again. After <span class="tex">n</span> steps you've covered</p>
+  <span class="texd">S_n = \frac{1}{2} + \frac{1}{4} + \cdots + \frac{1}{2^n} = 1 - \frac{1}{2^n}</span>
+  <p>You never arrive: there is always a gap of <span class="tex">1/2^n</span>. But the gap can be made smaller than any amount you care to name, so we say the distance covered <em>tends to</em> 1, and write</p>
+  <span class="texd">\lim_{n\to\infty} S_n = 1</span>
+  <details class="derive">
+    <summary>Why the sum is exactly 1 − 1/2ⁿ</summary>
+    <p>Double the sum and subtract the original. Every term but two cancels:</p>
+    <span class="texd">2S_n - S_n = \left(1 + \tfrac{1}{2} + \cdots + \tfrac{1}{2^{n-1}}\right) - \left(\tfrac{1}{2} + \cdots + \tfrac{1}{2^n}\right) = 1 - \frac{1}{2^n}</span>
+  </details>
+  <p>The same idea works for functions. The expression <span class="tex">\sin(x)/x</span> has no value at <span class="tex">x = 0</span>: it reads <span class="tex">0/0</span>. But you can ask what it does <em>near</em> 0, and the answer is clear. At <span class="tex">x = 0.1</span> it is 0.99833, at <span class="tex">0.01</span> it is 0.9999833, and from either side it closes in on 1:</p>
+  <span class="texd">\lim_{x\to 0}\frac{\sin x}{x} = 1</span>
+  <p>"Closes in" needs a precise meaning, and the one mathematicians settled on in the 1800s is a game. You name a tolerance <span class="tex">\varepsilon</span>, as small as you like. I must answer with a window <span class="tex">\delta</span> around the point such that, inside the window, the function stays within <span class="tex">\varepsilon</span> of the limit. If I can always answer, the limit is <span class="tex">L</span>:</p>
+  <span class="texd">\lim_{x\to a} f(x) = L \quad\text{means}\quad \text{for every } \varepsilon > 0 \text{ there is a } \delta > 0 \text{ with } 0 < |x - a| < \delta \Rightarrow |f(x) - L| < \varepsilon</span>
+  <p>No infinity appears, and the value at <span class="tex">a</span> itself never matters, only the values around it.</p>
+  <details class="derive">
+    <summary>Why sin(x)/x really does tend to 1</summary>
+    <p>Draw a circle of radius 1 and an angle <span class="tex">x</span> between 0 and <span class="tex">\pi/2</span>. Three regions are nested inside each other: a triangle of area <span class="tex">\tfrac{1}{2}\sin x</span>, the circular sector of area <span class="tex">\tfrac{1}{2}x</span>, and a larger triangle of area <span class="tex">\tfrac{1}{2}\tan x</span>. So</p>
+    <span class="texd">\sin x \le x \le \tan x \quad\Longrightarrow\quad \cos x \le \frac{\sin x}{x} \le 1</span>
+    <p>As <span class="tex">x \to 0</span>, <span class="tex">\cos x \to 1</span>, so <span class="tex">\sin(x)/x</span> is squeezed between two things that both tend to 1. The same holds for negative <span class="tex">x</span>, because <span class="tex">\sin(-x)/(-x) = \sin(x)/x</span>.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-eps">
+  <div class="scope">
+    <p class="plot-label"><b>The ε–δ game</b>: <span style="color:var(--signal)">the band you allow (ε)</span> and <span style="color:var(--probe)">the window that answers it (δ)</span></p>
+    <canvas id="ep-plot" style="height:280px"></canvas>
+    <div class="tablewrap"><table class="vals" id="ep-table"></table></div>
+  </div>
+  <div class="controls">
+    <label class="ctl check">Function <select class="pick" id="ep-f" aria-label="Function">
+      <option value="sinc">sin(x)/x as x → 0</option>
+      <option value="quad">(x² − 1)/(x − 1) as x → 1</option>
+      <option value="e">(1 + x)^(1/x) as x → 0</option>
+      <option value="sign">|x|/x as x → 0</option>
+    </select></label>
+    <div class="ctl"><div class="ctl-head"><label for="ep-e">Tolerance ε</label><output for="ep-e"></output></div>
+      <input type="range" id="ep-e" min="0" max="1000" value="800"></div>
+    <label class="ctl check"><input type="checkbox" id="ep-zoom"> Zoom to the window</label>
+    <p class="readout"><span class="verdict" id="ep-v">–</span></p>
+  </div>
+  <figcaption>Shrink ε and watch δ follow it down. The last function, |x|/x, is −1 on the left and +1 on the right: no single height works, so for any ε below 1 there is no window, and the limit doesn't exist.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>2. From an average to an instant</h2>
+  <p>A car pulls away from a stop and covers <span class="tex">s(t) = t^2</span> metres in <span class="tex">t</span> seconds. How fast is it going at exactly <span class="tex">t = 1</span>? Speed is distance divided by time, and at a single instant both are zero, so the direct answer is <span class="tex">0/0</span> again.</p>
+  <p>So average over a short window instead, from <span class="tex">t</span> to <span class="tex">t + h</span>, and then let the window shrink:</p>
+  <span class="texd">\frac{s(t+h) - s(t)}{h} = \frac{(t+h)^2 - t^2}{h} = \frac{2th + h^2}{h} = 2t + h \;\xrightarrow{\;h\to 0\;}\; 2t</span>
+  <p>At <span class="tex">t = 1</span>, the average speed over the window is <span class="tex">2 + h</span> metres per second, and the limit is exactly 2. That limit is what a speedometer shows: the speed at an instant. It is also the definition of the <em>derivative</em>, the subject of Lesson 10.</p>
+  <p>The algebra above cancels the <span class="tex">h</span> exactly. A computer that tries to shrink <span class="tex">h</span> numerically can't go on forever: once <span class="tex">h</span> is tiny, <span class="tex">s(t+h)</span> and <span class="tex">s(t)</span> agree in almost every stored digit, and their difference is mostly rounding error. Push the slider below to about <span class="tex">10^{-12}</span> to watch this happen.</p>
+</section>
+
+<figure class="inst" id="w-inst">
+  <div class="scope">
+    <p class="plot-label"><b>Distance against time</b>, <span style="color:var(--signal)">s(t) = t²</span>, with <span style="color:var(--probe)">the line through t and t + h</span></p>
+    <canvas id="in-plot" style="height:260px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="in-t">Instant t</label><output for="in-t"></output></div>
+      <input type="range" id="in-t" min="20" max="250" value="100"></div>
+    <div class="ctl"><div class="ctl-head"><label for="in-h">Window h</label><output for="in-h"></output></div>
+      <input type="range" id="in-h" min="0" max="150" value="0"></div>
+    <p class="readout">Exact average speed 2t + h = <strong id="in-ex">–</strong> m/s</p>
+    <p class="readout">Computed in floating point = <strong id="in-fp">–</strong> m/s</p>
+    <p class="readout">Limit as h → 0: <strong id="in-lim">–</strong> m/s</p>
+  </div>
+  <figcaption>As h shrinks, the line turns into the tangent and the average speed closes in on 2t. Below about h = 10⁻⁸ the computed value starts to go wrong: the computer's 16 digits run out before the limit does.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>3. How a computer tames the infinite</h2>
+  <p>Your calculator gives <span class="tex">\sqrt{2}</span> or <span class="tex">e^{0.3}</span> to about 16 significant digits, though both are limits of processes that never end. The trick is that a computer doesn't need the limit itself. It needs a value whose error is smaller than the last digit it can store. A standard <em>double</em> keeps 53 binary digits, which is about 16 decimal digits, so any error below that can't show up in the answer.</p>
+  <p>For square roots, a recipe nearly two thousand years old still works best: guess, then average the guess with <span class="tex">a</span> divided by it.</p>
+  <span class="texd">x_{n+1} = \frac{1}{2}\left(x_n + \frac{a}{x_n}\right) \qquad\qquad \lim_{n\to\infty} x_n = \sqrt{a}</span>
+  <p>It closes in astonishingly fast. From <span class="tex">x_0 = 1</span> the guesses for <span class="tex">\sqrt 2</span> are 1.5, 1.41666…, 1.4142156…, 1.41421356237469…, and the fifth is correct to every digit a double can hold. Each step roughly doubles the number of correct digits.</p>
+  <details class="derive">
+    <summary>Why the correct digits double</summary>
+    <p>Call the error <span class="tex">e_n = x_n - \sqrt a</span>. Subtract <span class="tex">\sqrt a</span> from both sides of the recipe and put everything over <span class="tex">2x_n</span>:</p>
+    <span class="texd">e_{n+1} = \frac{x_n^2 + a}{2x_n} - \sqrt a = \frac{x_n^2 - 2\sqrt a\,x_n + a}{2x_n} = \frac{(x_n - \sqrt a)^2}{2x_n} = \frac{e_n^2}{2x_n}</span>
+    <p>The new error is about the <em>square</em> of the old one. An error of <span class="tex">10^{-3}</span> becomes about <span class="tex">10^{-6}</span>, then <span class="tex">10^{-12}</span>: the number of correct digits doubles. This is Newton's method applied to <span class="tex">x^2 - a = 0</span>. Halving an interval that brackets the answer, by contrast, gains one binary digit per step and needs about 50 steps.</p>
+  </details>
+  <p>Functions like <span class="tex">e^x</span> are infinite sums:</p>
+  <span class="texd">e^x = 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!} + \cdots = \lim_{n\to\infty}\sum_{k=0}^{n}\frac{x^k}{k!}</span>
+  <p>Stop after a few terms and the error is roughly the first term you left out. For <span class="tex">x = 0.3</span>, 13 terms bring it below the last stored digit. For <span class="tex">x = 5</span> you'd need more than 30, which is why real maths libraries first shrink the input. Sun's widely copied <em>fdlibm</em> library writes <span class="tex">x = k\ln 2 + r</span> with <span class="tex">|r| \le 0.35</span>, computes <span class="tex">e^r</span> with a carefully fitted polynomial of degree 5, and multiplies by <span class="tex">2^k</span>. The result is accurate to within one unit in the last place. It is still a limit, cut off at exactly the point where more work can't change the answer.</p>
+</section>
+
+<figure class="inst" id="w-newton">
+  <div class="scope">
+    <div class="grid2">
+      <div class="stack">
+        <p class="plot-label"><b>Newton's guesses for √a</b>, <span style="color:var(--pos)">correct digits in green</span></p>
+        <div class="tablewrap"><table class="vals" id="nw-table"></table></div>
+      </div>
+      <div class="stack">
+        <p class="plot-label"><b>Error of the series for eˣ</b> after n terms, powers of ten, with <span style="color:var(--neg)">the last digit a double can hold</span></p>
+        <canvas id="nw-ser" style="height:230px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="nw-a">Square root of a</label><output for="nw-a"></output></div>
+      <input type="range" id="nw-a" min="2" max="1000" value="2"></div>
+    <div class="ctl"><div class="ctl-head"><label for="nw-g">First guess</label><output for="nw-g"></output></div>
+      <input type="range" id="nw-g" min="1" max="1000" value="1"></div>
+    <div class="ctl"><div class="ctl-head"><label for="nw-x">Series at x</label><output for="nw-x"></output></div>
+      <input type="range" id="nw-x" min="0" max="100" value="3"></div>
+    <p class="readout" id="nw-r1">–</p>
+    <p class="readout" id="nw-r2">–</p>
+  </div>
+  <figcaption>A wild first guess costs a few extra steps, then the doubling takes over. For the series, notice how much faster the error falls when x is small: that's why libraries shrink x before they start.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>4. Limits at infinity: how programs scale</h2>
+  <p>Programmers ask a limit question too: what happens to the running time as the input grows without bound? Simple ways of sorting a list compare items pair by pair and take about <span class="tex">n^2</span> steps for <span class="tex">n</span> items. Better methods, like merge sort, take about <span class="tex">n\log_2 n</span>. For a thousand items both are instant. For a billion items, at a billion steps a second, <span class="tex">n^2</span> takes <span class="tex">10^{9}</span> seconds, about 32 years, while <span class="tex">n\log_2 n</span> takes about 30 seconds.</p>
+  <p>The ratio of the two tells the story in one line:</p>
+  <span class="texd">\lim_{n\to\infty}\frac{n\log_2 n}{n^2} = \lim_{n\to\infty}\frac{\log_2 n}{n} = 0</span>
+  <p>Big-O notation keeps only this long-run behaviour. A running time <span class="tex">f(n)</span> is <span class="tex">O(g(n))</span> when <span class="tex">f(n)/g(n)</span> stays bounded as <span class="tex">n</span> grows:</p>
+  <span class="texd">f(n) = O\big(g(n)\big) \iff \limsup_{n\to\infty}\frac{f(n)}{g(n)} < \infty</span>
+  <p>Constants and small terms vanish in that limit, which is the point: a program that is twice as fast on today's input but grows like <span class="tex">n^2</span> will lose to an <span class="tex">n\log n</span> program once the input is large enough.</p>
+  <details class="derive">
+    <summary>Why log n / n tends to 0</summary>
+    <p>Write <span class="tex">n = 2^k</span>. Then <span class="tex">\log_2 n / n = k/2^k</span>. Each time <span class="tex">k</span> goes up by 1, the top grows by 1 but the bottom doubles, and once <span class="tex">k \ge 2</span> the ratio at least roughly halves. So it falls to zero, and the same holds for any logarithm divided by any positive power of <span class="tex">n</span>.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-bigo">
+  <div class="scope">
+    <p class="plot-label"><b>Running time at a billion steps a second</b>, on a scale of powers of ten</p>
+    <canvas id="bo-plot" style="height:250px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="bo-n">Input size n</label><output for="bo-n"></output></div>
+      <input type="range" id="bo-n" min="0" max="1000" value="250"></div>
+    <p class="readout" id="bo-r">–</p>
+  </div>
+  <figcaption>Slide n up to a billion and beyond. The 2ⁿ row passes the age of the universe before n reaches 100: exponential growth is the reason some problems stay out of reach whatever computer you buy.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>5. The long run: settle, or grow?</h2>
+  <p>Engineers ask a third kind of limit question: if we wait long enough, where does the system end up? A plucked string or a bridge after a gust should vibrate less and less, so its displacement tends to 0. A reaction heading for equilibrium, or a population settling at what its habitat can support, tends to a steady value. But if the limit is infinite, the motion grows until something gives.</p>
+  <p>For a simple vibrating structure with mass <span class="tex">M</span>, stiffness <span class="tex">K</span> and damping <span class="tex">c</span>, the sway after a nudge is</p>
+  <span class="texd">x(t) = A\,e^{-\frac{c}{2M}t}\cos(\omega t + \varphi) \qquad\Longrightarrow\qquad \lim_{t\to\infty} x(t) = 0 \text{ exactly when } c > 0</span>
+  <p>London's Millennium Bridge, opened in 2000, swayed from side to side when crowds walked on it. Later analyses explain why with this formula: each pedestrian, adjusting their balance on a moving deck, adds on average a little <em>negative</em> damping <span class="tex">\bar\sigma</span>. With <span class="tex">N</span> people on the bridge, the total damping is</p>
+  <span class="texd">c_T = c_0 + N\bar{\sigma}, \qquad \bar\sigma < 0 \qquad\Longrightarrow\qquad N_{\text{crit}} = -\frac{c_0}{\bar\sigma}</span>
+  <p>Below the critical crowd the sway still dies away. Above it, <span class="tex">c_T</span> turns negative, and the long-run limit of the sway is no longer zero: it grows. For the Millennium Bridge the critical crowd was about 165 people. The cure was to fit extra dampers, raising <span class="tex">c_0</span> until the total stayed positive with any likely crowd.</p>
+  <details class="derive">
+    <summary>Where the decaying cosine comes from</summary>
+    <p>Newton's second law for the deck is <span class="tex">M\ddot x + c\dot x + Kx = 0</span>. Try <span class="tex">x = e^{\lambda t}</span>: it works when <span class="tex">M\lambda^2 + c\lambda + K = 0</span>, so</p>
+    <span class="texd">\lambda = -\frac{c}{2M} \pm i\,\omega, \qquad \omega = \sqrt{\frac{K}{M} - \frac{c^2}{4M^2}}</span>
+    <p>The real part, <span class="tex">-c/2M</span>, sets the envelope <span class="tex">e^{-ct/2M}</span>, and the imaginary part sets the swing. The envelope tends to 0 if <span class="tex">c > 0</span> and to infinity if <span class="tex">c < 0</span>. So the stability question is just the sign of the total damping.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-bridge">
+  <div class="scope">
+    <p class="plot-label"><b>Sideways sway after a small nudge</b>, over 30 seconds (toy model: bridge numbers from Belykh et al. 2021; each walker's share set so the threshold is 165 people)</p>
+    <canvas id="br-plot" style="height:220px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="br-n">People on the bridge</label><output for="br-n"></output></div>
+      <input type="range" id="br-n" min="0" max="300" value="100"></div>
+    <div class="ctl"><div class="ctl-head"><label for="br-d">Extra dampers</label><output for="br-d"></output></div>
+      <input type="range" id="br-d" min="100" max="400" value="100"></div>
+    <p class="readout">Total damping <strong id="br-c">–</strong> · critical crowd <strong id="br-nc">–</strong></p>
+    <p class="readout"><span class="verdict" id="br-v">–</span></p>
+  </div>
+  <figcaption>Walk the crowd past 165 and the envelope flips from shrinking to growing. Then add dampers and find the setting that keeps 300 people safe.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>What to take away</h2>
+  <p>A limit is where a process is heading, defined without ever reaching infinity: for every tolerance there is a window. It gives <span class="tex">0/0</span> a meaning, turns average speed into speed at an instant, tells a computer when 16 digits are enough, ranks algorithms by how they grow, and decides whether a structure settles or shakes. Next, Lesson 10 takes the limit from Section 2 and turns it into the derivative: the tool behind motion sensors, pricing, edge detection and the training of every neural network.</p>
+</section>
+
+<section class="col">
+  <h2>Sources</h2>
+  <ol class="sources">
+    <li>Goldberg, D. (1991). What every computer scientist should know about floating-point arithmetic. <em>ACM Computing Surveys</em> 23, 5–48. <a href="https://doi.org/10.1145/103162.103163">doi:10.1145/103162.103163</a></li>
+    <li>Sun Microsystems. fdlibm, <code>e_exp.c</code>: argument reduction, a degree-5 polynomial from the Remez algorithm, error below one unit in the last place. <a href="https://www.netlib.org/fdlibm/e_exp.c">netlib.org/fdlibm</a></li>
+    <li>Belykh, I., Jeter, R. &amp; Belykh, V. (2017). Foot force models of crowd dynamics on a wobbly bridge. <em>Science Advances</em> 3, e1701512. <a href="https://doi.org/10.1126/sciadv.1701512">doi:10.1126/sciadv.1701512</a></li>
+    <li>Belykh, I., Bocian, M., Champneys, A. R., Daley, K., Jeter, R., Macdonald, J. H. G. &amp; McRobie, A. (2021). Emergence of the London Millennium Bridge instability without synchronisation. <em>Nature Communications</em> 12, 7223. <a href="https://doi.org/10.1038/s41467-021-27568-y">doi:10.1038/s41467-021-27568-y</a></li>
+  </ol>
+</section>
+</main>
+
+<footer class="next">
+  Previous: <a href="../forecasts/index.html">Why Forecasts Run Out</a>.<br>
+  Coming next in Calculus: the derivative, the slope at an instant, and how it trains neural networks, finds edges in images and sets prices.<br>
+  Part of <a href="../index.html">Math in Motion</a>. The code that made this video and these instruments is <a id="repo-link" href="#">on GitHub</a>.
+</footer>
+
+<script src="../shared/mim.js"></script>
+<script defer src="../shared/katex/katex.min.js"
+  onload="document.querySelectorAll('.tex,.texd').forEach(function(el){try{katex.render(el.textContent,el,{displayMode:el.classList.contains('texd'),throwOnError:false});}catch(e){}})"></script>
+<script>
+const REPO_URL = "https://github.com/pratikrelekar/math-in-motion";   // edit if your repo lives elsewhere
+document.getElementById("repo-link").href = REPO_URL;
+
+(function () {
+  const { Plot, C, slider, logMap, whileVisible, onResize, TAU, reduceMotion } = MIM;
+  MIM.guardVideo(document.querySelector(".video video"));
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const sig = (v, d = 6) => (Math.abs(v) >= 1e6 || (Math.abs(v) < 1e-4 && v !== 0)) ? v.toExponential(2) : (+v.toPrecision(d)).toString();
+  const sup = (k) => String(k).replace(/-/g, "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
+
+  // ------------------------------------------------------------ hero: zooming in on sin(x)/x
+  (function hero() {
+    const cv = document.getElementById("hero");
+    const p = new Plot(cv, { x: [-9, 9], y: [-0.45, 1.3], pad: { l: 6, r: 6, t: 10, b: 8 } });
+    let t0 = performance.now() / 1000;
+    function draw(t) {
+      const T = (t - t0) % 13, u = Math.min(1, Math.max(0, (T - 2.5) / 8));
+      const z = Math.pow(10, -3 * (u * u * (3 - 2 * u)));
+      p.x = [-9 * z, 9 * z]; p.clear();
+      const ink = css("--ink"), rule = css("--rule"), ink2 = css("--ink-2"), paper = css("--paper");
+      p.hline(1, rule, [4, 4], 1); p.hline(0, rule, [], 1);
+      for (const side of [-1, 1]) {
+        const xs = [], ys = [];
+        for (let i = 1; i <= 400; i++) { const x = side * 9 * z * i / 400; xs.push(x); ys.push(Math.sin(x) / x); }
+        p.line(xs, ys, ink, 2.2);
+      }
+      const g = p.g; g.save(); g.fillStyle = paper; g.strokeStyle = ink; g.lineWidth = 2;
+      g.beginPath(); g.arc(p.X(0), p.Y(1), 5, 0, TAU); g.fill(); g.stroke(); g.restore();
+      const zoom = Math.round(1 / z);
+      p.text(`zoom ×${zoom.toLocaleString("en")}   ·   x from −${sig(9 * z, 3)} to ${sig(9 * z, 3)}`, 10, 16, { color: ink2, px: true, size: 12 });
+      p.text(`at x = ${sig(4.5 * z, 3)}:  sin(x)/x = ${(Math.sin(4.5 * z) / (4.5 * z)).toFixed(9)}`, 10, 34, { color: ink2, px: true, size: 12 });
+    }
+    if (reduceMotion()) { draw(t0 + 1); onResize(() => draw(t0 + 1)); }
+    else whileVisible(cv, (dt, t) => draw(t));
+    cv.addEventListener("click", () => { t0 = performance.now() / 1000; });
+  })();
+
+  // ------------------------------------------------------------ 1. the epsilon-delta game
+  (function epsDelta() {
+    const FN = {
+      sinc: { f: (x) => Math.sin(x) / x, a: 0, L: 1, x: [-8, 8], y: [-0.45, 1.35], name: "sin(x)/x" },
+      quad: { f: (x) => (x * x - 1) / (x - 1), a: 1, L: 2, x: [-2, 4], y: [-1, 5], name: "(x² − 1)/(x − 1)" },
+      e:    { f: (x) => Math.pow(1 + x, 1 / x), a: 0, L: Math.E, x: [-0.9, 3], y: [0, 4.4], name: "(1 + x)^(1/x)" },
+      sign: { f: (x) => Math.abs(x) / x, a: 0, L: null, x: [-3, 3], y: [-1.7, 1.7], name: "|x|/x" },
+    };
+    const sel = document.getElementById("ep-f"), zoom = document.getElementById("ep-zoom");
+    const p = new Plot(document.getElementById("ep-plot"), { pad: { l: 34, r: 10, t: 10, b: 22 } });
+    const E = slider("ep-e", { map: logMap(0.001, 0.5), fmt: (v) => sig(v, 2), onInput: draw });
+    function delta(F, eps) {
+      if (F.L === null) return 0;                            // -1 on the left, +1 on the right: no height works for small eps
+      const span = Math.max(F.a - F.x[0], F.x[1] - F.a);
+      let ok = 0;
+      for (let i = 0; i <= 6000; i++) {
+        const d = 1e-9 * Math.pow(span / 1e-9, i / 6000);
+        if (Math.abs(F.f(F.a - d) - F.L) < eps && Math.abs(F.f(F.a + d) - F.L) < eps || (F.a - d <= -1 && Math.abs(F.f(F.a + d) - F.L) < eps)) ok = d;
+        else break;
+      }
+      return ok;
+    }
+    function draw() {
+      const F = FN[sel.value], eps = E.value, d = delta(F, eps);
+      const mid = F.L === null ? 1 : F.L;                     // for |x|/x, try the right-hand value 1
+      if (zoom.checked && d > 0 && isFinite(d)) {
+        const w = Math.max(d * 3, 1e-6); p.x = [F.a - w, F.a + w];
+        const hy = Math.max(eps * 3, 1e-6); p.y = [mid - hy, mid + hy];
+      } else { p.x = F.x.slice(); p.y = F.y.slice(); }
+      p.clear();
+      const g = p.g;
+      // band and window
+      g.save(); g.fillStyle = C.signal; g.globalAlpha = 0.16;
+      g.fillRect(p.pad.l, p.Y(mid + eps), p.w - p.pad.l - p.pad.r, p.Y(mid - eps) - p.Y(mid + eps)); g.restore();
+      if (d > 0) {
+        const lo = isFinite(d) ? Math.max(p.x[0], F.a - d) : p.x[0], hi = isFinite(d) ? Math.min(p.x[1], F.a + d) : p.x[1];
+        g.save(); g.fillStyle = C.probe; g.globalAlpha = 0.18; g.fillRect(p.X(lo), p.pad.t, p.X(hi) - p.X(lo), p.h - p.pad.t - p.pad.b); g.restore();
+      }
+      p.axes({ zero: p.y[0] < 0 && p.y[1] > 0, yAxis: false });
+      if (F.L !== null) p.hline(F.L, C.signal, [4, 4], 1);
+      for (const side of [-1, 1]) {
+        const xs = [], ys = [];
+        const far = side < 0 ? p.x[0] : p.x[1];
+        for (let i = 0; i <= 500; i++) {
+          const x = i === 0 ? F.a + side * 1e-9 : F.a + (far - F.a) * i / 500;
+          const y = F.f(x); if (isFinite(y)) { xs.push(x); ys.push(y); }
+        }
+        p.line(xs, ys, C.scopeInk, 2);
+      }
+      if (F.L !== null) {
+        g.save(); g.fillStyle = C.scope; g.strokeStyle = C.scopeInk; g.lineWidth = 2;
+        g.beginPath(); g.arc(p.X(F.a), p.Y(F.L), 4.5, 0, TAU); g.fill(); g.stroke(); g.restore();
+      } else {
+        for (const v of [-1, 1]) { const gg = p.g; gg.save(); gg.fillStyle = C.scope; gg.strokeStyle = C.scopeInk; gg.lineWidth = 2; gg.beginPath(); gg.arc(p.X(0), p.Y(v), 4.5, 0, TAU); gg.fill(); gg.stroke(); gg.restore(); }
+      }
+      p.text(sig(p.y[1], 4), 4, p.Y(p.y[1]) + 10, { px: true, color: C.scopeDim, size: 10 });
+      p.text(sig(p.y[0], 4), 4, p.Y(p.y[0]) - 2, { px: true, color: C.scopeDim, size: 10 });
+      p.text(sig(p.x[0], 4), p.X(p.x[0]), p.h - 6, { px: true, color: C.scopeDim, size: 10 });
+      p.text(sig(p.x[1], 4), p.X(p.x[1]), p.h - 6, { px: true, color: C.scopeDim, size: 10, align: "right" });
+      const v = document.getElementById("ep-v");
+      if (F.L === null) v.textContent = `Try L = 1: the right side fits any band, but the left side sits at −1. No window works, so the limit doesn't exist.`;
+      else v.textContent = `For ε = ${sig(eps, 2)}, a window of δ = ${sig(d, 3)} works. Limit L = ${F.L === Math.E ? "e ≈ 2.71828" : F.L}.`;
+      // table
+      const hs = [0.1, 0.01, 0.001, 0.0001];
+      let html = `<tr><th>h</th>${hs.map((h) => `<th>${h}</th>`).join("")}</tr>`;
+      for (const [lab, s] of [["f(a − h)", -1], ["f(a + h)", 1]]) {
+        html += `<tr><th>${lab}</th>${hs.map((h) => { const y = F.f(F.a + s * h); const okv = F.L !== null && Math.abs(y - F.L) < eps;
+          return `<td class="${okv ? "ok" : ""}">${isFinite(y) ? y.toFixed(7) : "–"}</td>`; }).join("")}</tr>`;
+      }
+      document.getElementById("ep-table").innerHTML = html;
+    }
+    sel.addEventListener("change", draw); zoom.addEventListener("change", draw);
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 2. average speed to instant speed
+  (function instant() {
+    const p = new Plot(document.getElementById("in-plot"), { x: [0, 3], y: [0, 9], pad: { l: 30, r: 10, t: 10, b: 22 } });
+    const s = (t) => t * t;
+    const T = slider("in-t", { map: (v) => v / 100, fmt: (v) => v.toFixed(2) + " s", onInput: draw });
+    const H = slider("in-h", { map: (v) => Math.pow(10, -v / 10), fmt: (v) => v >= 0.01 ? v.toPrecision(2) + " s" : "10" + sup(Math.round(Math.log10(v))) + " s", onInput: draw });
+    function draw() {
+      const t = T.value, h = H.value;
+      p.clear().axes({ xTicks: [0, 1, 2, 3].map((v) => [v, v + " s"]) });
+      const xs = [], ys = []; for (let i = 0; i <= 200; i++) { const x = 3 * i / 200; xs.push(x); ys.push(s(x)); }
+      p.line(xs, ys, C.signal, 2.4);
+      const m = (s(t + h) - s(t)) / h;
+      p.line([0, 3], [s(t) - m * t, s(t) + m * (3 - t)], C.probe, 1.8);
+      p.dot(t, s(t), 4, C.scopeInk); if (h > 0.02) p.dot(t + h, s(t + h), 4, C.probe);
+      for (const v of [0, 3, 6, 9]) p.text(v + " m", 26, p.Y(v), { px: true, color: C.scopeDim, align: "right", base: "middle", size: 10 });
+      document.getElementById("in-ex").textContent = (2 * t + h).toFixed(h < 1e-6 ? 15 : 9).replace(/0+$/, "").replace(/\.$/, "");
+      const fp = document.getElementById("in-fp"); fp.textContent = m.toFixed(12);
+      fp.style.color = Math.abs(m - (2 * t + h)) > 1e-9 * Math.max(1, 2 * t) ? css("--neg") : "";
+      document.getElementById("in-lim").textContent = (2 * t).toFixed(2);
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 3. Newton's method and the series for e^x
+  (function newton() {
+    const A = slider("nw-a", { map: (v) => +v, fmt: (v) => String(v), onInput: draw });
+    const G = slider("nw-g", { map: (v) => +v, fmt: (v) => String(v), onInput: draw });
+    const X = slider("nw-x", { map: (v) => v / 10, fmt: (v) => v.toFixed(1), onInput: drawSeries });
+    const ps = new Plot(document.getElementById("nw-ser"), { x: [0, 41], y: [-18, 3], pad: { l: 34, r: 8, t: 8, b: 20 } });
+    function digitsMatch(a, b) { const sa = a.toPrecision(16), sb = b.toPrecision(16); let k = 0; while (k < sa.length && sa[k] === sb[k]) k++; return k; }
+    function draw() {
+      const a = A.value, truth = Math.sqrt(a);
+      let x = G.value; const rows = [[0, x]];
+      for (let n = 1; n < 40; n++) { const y = 0.5 * (x + a / x); rows.push([n, y]); if (y === x) break; x = y; }
+      let html = "<tr><th>n</th><th>guess</th><th>correct digits</th></tr>";
+      for (const [n, v] of rows) {
+        const s = v.toPrecision(16), k = digitsMatch(v, truth), good = s.slice(0, k), bad = s.slice(k);
+        const nd = good.replace(".", "").replace(/^0+/, "").length;
+        html += `<tr><td class="dim">${n}</td><td><span class="ok">${good}</span><span class="dim">${bad}</span></td><td class="dim">${nd}</td></tr>`;
+      }
+      document.getElementById("nw-table").innerHTML = html;
+      let lo = 0, hi = Math.max(1, a), steps = 0;
+      while (steps < 2000) { const mid = 0.5 * (lo + hi); if (mid === lo || mid === hi) break; if (mid * mid < a) lo = mid; else hi = mid; steps++; }
+      const nwSteps = rows.length - 2;
+      document.getElementById("nw-r1").innerHTML = `Newton settles in <strong>${nwSteps}</strong> steps; halving an interval needs <strong>${steps}</strong>.`;
+    }
+    function drawSeries() {
+      const x = X.value, ex = Math.exp(x);
+      const terms = []; let t = 1; for (let k = 0; k < 140; k++) { terms.push(t); t = t * x / (k + 1); }
+      const err = []; for (let n = 1; n <= 40; n++) { let tail = 0; for (let k = n; k < 140; k++) tail += terms[k]; err.push(x === 0 ? 0 : tail / ex); }
+      ps.clear(); const g = ps.g;
+      for (const v of [0, -8, -16]) ps.text("10" + sup(v), 30, ps.Y(v), { px: true, color: C.scopeDim, align: "right", base: "middle", size: 10 });
+      ps.hline(Math.log10(1.11e-16), C.neg, [4, 3], 1.4);
+      const tops = err.map((e) => e > 0 ? Math.max(-18, Math.log10(e)) : -18);
+      g.save();
+      tops.forEach((top, i) => {
+        const X0 = ps.X(i + 1) - Math.max(2, ps.w / 110), W = Math.max(4, ps.w / 55);
+        g.fillStyle = err[i] < 1.11e-16 ? C.pos : C.probe; g.globalAlpha = 0.9;
+        g.fillRect(X0, ps.Y(top), W, ps.Y(-18) - ps.Y(top));
+      });
+      g.restore();
+      for (const v of [1, 10, 20, 30, 40]) ps.text(String(v), v, -18, { color: C.scopeDim, align: "center", base: "top", size: 10, dy: 4 });
+      const need = err.findIndex((e) => e < 1.11e-16) + 1;
+      document.getElementById("nw-r2").innerHTML = `For x = ${x.toFixed(1)}, the series needs <strong>${need || "more than 40"}</strong> terms to reach the last digit.`;
+    }
+    draw(); drawSeries(); onResize(drawSeries);
+  })();
+
+  // ------------------------------------------------------------ 4. Big-O: running times at a billion steps a second
+  (function bigO() {
+    const p = new Plot(document.getElementById("bo-plot"), { x: [-9, 21], y: [0, 5.6], pad: { l: 72, r: 12, t: 8, b: 22 } });
+    const N = slider("bo-n", { map: logMap(10, 1e12), fmt: (v) => v < 1e4 ? Math.round(v).toLocaleString("en") : v.toExponential(1).replace("e+", " × 10^"), onInput: draw });
+    const YEAR = 3.156e7, UNIVERSE = 13.8e9 * YEAR;
+    const rows = [["log₂ n", (n) => Math.log2(n)], ["n", (n) => n], ["n log₂ n", (n) => n * Math.log2(n)], ["n²", (n) => n * n], ["2ⁿ", (n) => Math.pow(2, n)]];
+    function human(sec) {
+      if (!isFinite(sec) || sec > UNIVERSE) return "longer than the age of the universe";
+      if (sec < 1e-3) return "under a millisecond";
+      if (sec < 60) return sec.toPrecision(2) + " s";
+      if (sec < 3600) return (sec / 60).toPrecision(2) + " minutes";
+      if (sec < 86400) return (sec / 3600).toPrecision(2) + " hours";
+      if (sec < YEAR) return (sec / 86400).toPrecision(2) + " days";
+      return (sec / YEAR).toPrecision(2).replace(/e\+(\d+)/, " × 10^$1") + " years";
+    }
+    function draw() {
+      const n = N.value;
+      p.clear();
+      for (const [v, lab] of [[0, "1 s"], [Math.log10(3600), "1 hour"], [Math.log10(YEAR), "1 year"], [Math.log10(UNIVERSE), "age of the universe"]]) {
+        p.vline(v, C.scopeGrid, [3, 3], 1); p.text(lab, v, 0, { color: C.scopeDim, align: "center", base: "top", size: 10, dy: 4 });
+      }
+      rows.forEach(([lab, f], i) => {
+        const y = 5 - i, sec = f(n) / 1e9, L = isFinite(sec) ? Math.log10(Math.max(sec, 1e-9)) : 99;
+        const g = p.g, x0 = p.X(-9), x1 = p.X(Math.min(21, L));
+        g.save(); g.fillStyle = sec > UNIVERSE ? C.neg : sec > YEAR ? C.signal : C.pos; g.globalAlpha = 0.85;
+        g.fillRect(x0, p.Y(y) - 9, Math.max(2, x1 - x0), 18); g.restore();
+        p.text(lab, 64, p.Y(y), { px: true, color: C.scopeInk, align: "right", base: "middle", size: 12 });
+        p.text(human(sec), Math.min(21, L), y, { color: L > 15 ? C.scope : C.scopeInk, base: "middle", size: 11, dx: L > 15 ? -6 : 6, align: L > 15 ? "right" : "left" });
+      });
+      document.getElementById("bo-r").innerHTML = `At n = <strong>${document.querySelector('output[for="bo-n"]').textContent}</strong>, n² takes <strong>${human(n * n / 1e9)}</strong> and n log₂ n takes <strong>${human(n * Math.log2(n) / 1e9)}</strong>.`;
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 5. the bridge: total damping and the long run
+  (function bridge() {
+    const M = 113000, C0 = 29251, OM = 6.503, SIG = -C0 / 165;   // Belykh et al. 2021 (Table 3); toy share per walker
+    const p = new Plot(document.getElementById("br-plot"), { x: [0, 30], y: [-1.6, 1.6], pad: { l: 10, r: 10, t: 8, b: 22 } });
+    const Nn = slider("br-n", { map: (v) => +v, fmt: (v) => String(v), onInput: draw });
+    const D = slider("br-d", { map: (v) => v / 100, fmt: (v) => v === 1 ? "none" : "×" + v.toFixed(2) + " damping", onInput: draw });
+    function draw() {
+      const c0 = C0 * D.value, cT = c0 + Nn.value * SIG, r = cT / (2 * M);
+      p.clear().axes({ xTicks: [0, 10, 20, 30].map((v) => [v, v + " s"]), yAxis: false });
+      const xs = [], ys = [], env = [], envn = [];
+      for (let i = 0; i <= 3000; i++) { const t = 30 * i / 3000; xs.push(t); const e = 0.3 * Math.exp(-r * t); env.push(Math.min(e, 1.6)); envn.push(-Math.min(e, 1.6)); ys.push(Math.max(-1.6, Math.min(1.6, e * Math.cos(OM * t)))); }
+      const col = r > 0 ? C.pos : C.neg;
+      p.line(xs, env, col, 1, 0.5); p.line(xs, envn, col, 1, 0.5); p.line(xs, ys, col, 1.5);
+      document.getElementById("br-c").textContent = Math.round(cT).toLocaleString("en") + " N·s/m";
+      document.getElementById("br-nc").textContent = Math.round(-c0 / SIG) + " people";
+      const v = document.getElementById("br-v");
+      v.textContent = r > 0 ? `The sway dies away: its limit is 0. It halves every ${(Math.LN2 / r).toFixed(1)} s.` : r < 0 ? `The sway grows: its limit is infinite. It doubles every ${(Math.LN2 / -r).toFixed(1)} s.` : "Exactly at the threshold: the sway neither grows nor shrinks.";
+      v.style.color = r > 0 ? css("--ink") : css("--neg");
+    }
+    draw(); onResize(draw);
+  })();
+})();
+</script>
+</body>
+</html>

@@ -30,6 +30,9 @@ POSTER_T_HARMONY = 150        # seconds into Lesson 3: the roughness curves
 POSTER_T_MOOD = 109           # seconds into Lesson 4: the autocorrelation finding the tempo
 POSTER_T_SHAPE = 215          # seconds into Lesson 5: the barcode beside the filled complex
 POSTER_T_FORECASTS = 111.5       # seconds into Lesson 6: the Lorenz attractor fully traced
+POSTER_T_LIMITS = 72             # seconds into Lesson 9: the epsilon band and delta window around sin(x)/x
+POSTER_T_DERIV = 25              # seconds into Lesson 10: the tangent drawing the derivative
+POSTER_T_INTEG = 26              # seconds into Lesson 11: thin strips under the curve
 
 
 def mp3_b64(samples, stereo=False):
@@ -67,13 +70,26 @@ def main():
                              ("harmony", "why_notes_clash/high/why_notes_clash_full.mp4", POSTER_T_HARMONY),
                              ("mood", "what_music_does/high/what_music_does_full.mp4", POSTER_T_MOOD),
                              ("shape-of-data", "shape_of_data/high/shape_of_data_full.mp4", POSTER_T_SHAPE),
-                             ("forecasts", "why_forecasts_run_out/high/why_forecasts_run_out_full.mp4", POSTER_T_FORECASTS)):
+                             ("forecasts", "why_forecasts_run_out/high/why_forecasts_run_out_full.mp4", POSTER_T_FORECASTS),
+                             ("limits", "getting_infinitely_close/high/getting_infinitely_close_full.mp4", POSTER_T_LIMITS),
+                             ("derivatives", "slope_at_an_instant/high/slope_at_an_instant_full.mp4", POSTER_T_DERIV),
+                             ("integrals", "adding_up_infinity/high/adding_up_infinity_full.mp4", POSTER_T_INTEG)):
         src = ROOT / "media" / video
         if src.exists():
             dst = WEB / lesson / "assets" / "poster.jpg"
             dst.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(t), "-i", str(src), "-frames:v", "1",
                             "-vf", "scale=1280:-1", "-q:v", "4", str(dst)], check=True)
+    # Lesson 10's edge-detection photo: Greek coins from Pompeii (Brooklyn Museum, no known copyright
+    # restrictions), as distributed with scikit-image
+    try:
+        import skimage.data
+        from PIL import Image
+        dst = WEB / "derivatives" / "assets" / "coins.png"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(skimage.data.coins()).save(dst)
+    except ImportError:
+        print("scikit-image not installed: skipped the coins photo for Lesson 10")
     print("exported web assets")
 
 

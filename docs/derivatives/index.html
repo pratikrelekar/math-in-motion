@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Slope at an Instant · Math in Motion</title>
+<meta name="description" content="Derivatives from scratch: the slope at an instant, the power and chain rules, velocity and acceleration in motion sensors, marginal cost and revenue, edge detection in images, gradient descent and backpropagation.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-600.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/mim.css">
+<style>
+  .tex, .texd { font-family: var(--serif); }
+  .texd { display: block; text-align: center; margin: 1.3rem 0; overflow-x: auto; overflow-y: hidden; font-size: 1.12rem; padding: 0.2rem 0; }
+  .derive { background: var(--paper-2); border-radius: var(--radius); padding: 0.4rem 1.1rem 0.6rem; margin: 1.4rem 0; }
+  .derive summary { cursor: pointer; font: 600 0.95rem/1.4 var(--sans); padding: 0.55rem 0; }
+  .derive[open] summary { margin-bottom: 0.2rem; }
+  .sources { font: 400 0.92rem/1.6 var(--sans); color: var(--ink-2); }
+  .sources li { margin-bottom: 0.35rem; }
+  .verdict { font: 600 1rem/1.4 var(--sans); }
+  select.pick { font: 500 0.9rem var(--sans); padding: 0.45rem 0.6rem; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); }
+  .imgpair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+  .imgpair canvas { width: 100%; height: auto; image-rendering: auto; border-radius: 6px; }
+  @media (max-width: 640px) { .imgpair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Lesson navigation">
+  <span class="crumbs"><a href="/">Pratik Relekar</a><span class="sep" aria-hidden="true">/</span><a href="../index.html">Math in Motion</a></span>
+  <a href="../limits/index.html">Previous lesson: Getting Infinitely Close</a>
+</nav>
+
+<header class="hero">
+  <div class="wide">
+    <h1>The Slope<br>at an Instant</h1>
+    <p class="dek">Derivatives, from scratch: how steep a curve is at a single point, the two rules that do most of the work, and where the idea runs quietly through the world, from the motion sensor in your phone to the training of every neural network.</p>
+    <canvas class="hero-wave" id="hero" aria-label="A tangent line slides along a wavy curve while the slope at each point is traced underneath, drawing the derivative."></canvas>
+    <p class="hero-hint">A tangent slides along the curve, and its slope draws a second curve underneath: the derivative. Where the top curve peaks, the bottom one crosses zero. Click to restart.</p>
+  </div>
+</header>
+
+<figure class="video">
+  <video controls preload="metadata" playsinline poster="assets/poster.jpg">
+    <source src="videos/lesson-10-derivatives.mp4" type="video/mp4">
+  </video>
+  <figcaption>The video version, with the maths on screen. Below, every step with its derivation, and instruments you can play with.</figcaption>
+</figure>
+
+<main>
+<section class="col">
+  <h2>Change, measured at a point</h2>
+  <p>Lesson 9 turned an average speed into the speed at an instant by letting a time window shrink to nothing. That limit is the <em>derivative</em>, and it measures the rate of change of anything with respect to anything else: height per second, profit per extra unit sold, brightness per pixel, error per nudge of a weight.</p>
+  <p>You have met derivatives already in this series. The Lorenz equations in Lesson 6, <span class="tex">dx/dt = \sigma(y - x)</span> and its two partners, say how fast each part of the weather changes. This lesson builds the derivative properly and then follows it into four places where it does real work.</p>
+</section>
+
+<section class="col">
+  <h2>1. The slope at an instant</h2>
+  <p>The slope of a straight line is rise over run. A curve has no single slope, but near any point it looks more and more like a straight line as you zoom in. The derivative is the slope of that line: take the slope of a short chord from <span class="tex">x</span> to <span class="tex">x + h</span>, and let <span class="tex">h</span> shrink.</p>
+  <span class="texd">f'(x) = \frac{df}{dx} = \lim_{h\to 0}\frac{f(x+h) - f(x)}{h}</span>
+  <p>For <span class="tex">f(x) = x^3</span>, expand and cancel:</p>
+  <span class="texd">\frac{(x+h)^3 - x^3}{h} = \frac{3x^2h + 3xh^2 + h^3}{h} = 3x^2 + 3xh + h^2 \;\xrightarrow{\;h\to 0\;}\; 3x^2</span>
+  <p>The same steps, with the binomial theorem, give the <em>power rule</em> <span class="tex">\tfrac{d}{dx}x^n = n x^{n-1}</span>. Where the curve climbs the derivative is positive, where it falls it is negative, and at the top of a hill or the bottom of a valley it is exactly zero. That last fact is how calculus finds the best of anything.</p>
+  <details class="derive">
+    <summary>Why the derivative of sin x is cos x (using Lesson 9)</summary>
+    <p>Use the addition formula <span class="tex">\sin(x+h) = \sin x\cos h + \cos x\sin h</span>:</p>
+    <span class="texd">\frac{\sin(x+h) - \sin x}{h} = \sin x\cdot\frac{\cos h - 1}{h} + \cos x\cdot\frac{\sin h}{h}</span>
+    <p>Lesson 9 showed <span class="tex">\sin(h)/h \to 1</span>. And <span class="tex">(\cos h - 1)/h = -\sin^2 h / \big(h(\cos h + 1)\big) = -\tfrac{\sin h}{h}\cdot\tfrac{\sin h}{\cos h + 1} \to -1\cdot 0 = 0</span>. So the whole thing tends to <span class="tex">\cos x</span>.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-tan">
+  <div class="scope">
+    <p class="plot-label"><b>The curve</b> with <span style="color:var(--probe)">the chord from x to x + h</span></p>
+    <canvas id="tn-f" style="height:220px"></canvas>
+    <p class="plot-label"><b>Its derivative</b>, <span style="color:var(--pos)">f′(x)</span>, with your point marked</p>
+    <canvas id="tn-d" style="height:150px"></canvas>
+  </div>
+  <div class="controls">
+    <label class="ctl check">Function <select class="pick" id="tn-fn" aria-label="Function">
+      <option value="sq">x²</option><option value="cube">x³</option><option value="sin">sin x</option>
+      <option value="exp">eˣ</option><option value="abs">|x|</option>
+    </select></label>
+    <div class="ctl"><div class="ctl-head"><label for="tn-x">Point x</label><output for="tn-x"></output></div>
+      <input type="range" id="tn-x" min="-200" max="200" value="60"></div>
+    <div class="ctl"><div class="ctl-head"><label for="tn-h">Chord width h</label><output for="tn-h"></output></div>
+      <input type="range" id="tn-h" min="0" max="60" value="0"></div>
+    <p class="readout">Chord slope <strong id="tn-c">–</strong> · derivative <strong id="tn-v">–</strong></p>
+  </div>
+  <figcaption>Shrink h and the chord turns into the tangent. For eˣ the derivative curve is the curve itself. For |x| at 0, the chord's slope is −1 from the left and +1 from the right: a corner has no derivative.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>2. The chain rule: rates multiply</h2>
+  <p>Most quantities depend on others that depend on others again. If <span class="tex">y</span> depends on <span class="tex">u</span> and <span class="tex">u</span> depends on <span class="tex">x</span>, a small nudge travels down the chain and gets multiplied at each link. If <span class="tex">u</span> changes twice as fast as <span class="tex">x</span>, and <span class="tex">y</span> three times as fast as <span class="tex">u</span>, then <span class="tex">y</span> changes six times as fast as <span class="tex">x</span>:</p>
+  <span class="texd">\frac{dy}{dx} = \frac{dy}{du}\cdot\frac{du}{dx}</span>
+  <p>For example, <span class="tex">\tfrac{d}{dx}\sin(x^2) = \cos(x^2)\cdot 2x</span>. This modest rule is the engine of modern AI, as Section 6 shows: a neural network is one long chain of simple functions.</p>
+  <details class="derive">
+    <summary>Why the rates multiply</summary>
+    <p>Nudge <span class="tex">x</span> by <span class="tex">\Delta x</span>. Then <span class="tex">u</span> moves by some <span class="tex">\Delta u</span>, and <span class="tex">y</span> by some <span class="tex">\Delta y</span>. Whenever <span class="tex">\Delta u \ne 0</span>,</p>
+    <span class="texd">\frac{\Delta y}{\Delta x} = \frac{\Delta y}{\Delta u}\cdot\frac{\Delta u}{\Delta x}</span>
+    <p>As <span class="tex">\Delta x \to 0</span>, <span class="tex">\Delta u \to 0</span> too, and each ratio tends to its derivative. (A careful proof handles the case where <span class="tex">\Delta u</span> is zero, but the idea is just this cancellation.)</p>
+  </details>
+</section>
+
+<section class="col">
+  <h2>3. Motion, and what your phone measures</h2>
+  <p>Velocity is the derivative of position, and acceleration is the derivative of velocity:</p>
+  <span class="texd">v(t) = \frac{ds}{dt}, \qquad a(t) = \frac{dv}{dt} = \frac{d^2 s}{dt^2}</span>
+  <p>A lift that climbs 26 metres in 16 seconds speeds up for about three seconds, cruises at 2 m/s, then slows. Its height curve is smooth, its velocity curve is a plateau, and its acceleration is a bump up at the start and a bump down at the end: the moments you feel in your stomach.</p>
+  <p>Phones, drones and rockets carry an <em>inertial measurement unit</em>, typically three accelerometers and three rate-gyroscopes at right angles. The accelerometers measure linear acceleration and the gyroscopes measure angular velocity, the rate of turning. Both are derivatives. To know where the device is, you have to undo them, which is integration (Lesson 11).</p>
+  <p>Why not go the other way, and differentiate a position signal such as a GPS track? Because derivatives magnify noise. A small wobble that changes quickly has a large slope. The instrument below adds a little measurement noise to the lift's height and differentiates it twice.</p>
+  <details class="derive">
+    <summary>How much a derivative magnifies noise</summary>
+    <p>Suppose each height reading has independent noise of size <span class="tex">\sigma</span>, taken every <span class="tex">\Delta t</span> seconds. The usual numerical derivatives are</p>
+    <span class="texd">v_k \approx \frac{s_{k+1} - s_{k-1}}{2\Delta t}, \qquad a_k \approx \frac{s_{k+1} - 2s_k + s_{k-1}}{\Delta t^2}</span>
+    <p>Variances of independent noise add, so the noise in <span class="tex">v_k</span> has size <span class="tex">\sqrt{2}\,\sigma / (2\Delta t)</span> and the noise in <span class="tex">a_k</span> has size <span class="tex">\sqrt{6}\,\sigma/\Delta t^2</span>. With 1 cm of noise and a reading every 0.1 s, that is about 0.07 m/s in velocity but 2.4 m/s² in acceleration, more than twice the lift's real peak of 1 m/s². Each derivative divides by a small time again.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-motion">
+  <div class="scope">
+    <p class="plot-label"><b>Height</b> (m): <span style="color:var(--signal)">measured</span> and true</p>
+    <canvas id="mo-s" style="height:120px"></canvas>
+    <p class="plot-label"><b>Velocity</b> (m/s), the first derivative: <span style="color:var(--probe)">from the measurements</span> and true</p>
+    <canvas id="mo-v" style="height:120px"></canvas>
+    <p class="plot-label"><b>Acceleration</b> (m/s²), the second derivative: <span style="color:var(--pos)">from the measurements</span> and true</p>
+    <canvas id="mo-a" style="height:120px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="mo-n">Measurement noise</label><output for="mo-n"></output></div>
+      <input type="range" id="mo-n" min="0" max="50" value="10"></div>
+    <div class="ctl"><div class="ctl-head"><label for="mo-dt">Time between readings</label><output for="mo-dt"></output></div>
+      <input type="range" id="mo-dt" min="2" max="50" value="10"></div>
+    <button class="btn ghost" id="mo-new"><span class="lbl">New noise</span></button>
+    <p class="readout" id="mo-r">–</p>
+  </div>
+  <figcaption>Even a centimetre of noise wrecks the second derivative. Read more often and it gets worse, not better: each derivative divides by a smaller time step. That's why phones measure acceleration directly.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>4. Marginal thinking: where profit peaks</h2>
+  <p>A business choosing how many units <span class="tex">q</span> to make faces two curves. Revenue <span class="tex">R(q)</span> rises but flattens, because selling more means cutting the price. Cost <span class="tex">C(q)</span> rises faster and faster as the factory strains. Profit is the gap, <span class="tex">P = R - C</span>.</p>
+  <p>Economists call the derivatives <em>marginal</em> revenue and <em>marginal</em> cost: what one more unit brings in, and what it costs. While <span class="tex">MR > MC</span>, making one more adds to profit. Once <span class="tex">MR &lt; MC</span>, each extra unit loses money. So profit peaks where they are equal, which is where the slope of the profit curve is zero:</p>
+  <span class="texd">P'(q) = R'(q) - C'(q) = 0 \quad\Longleftrightarrow\quad MR = MC</span>
+  <details class="derive">
+    <summary>The best quantity for the curves below</summary>
+    <p>Take a price that falls as you sell more, <span class="tex">p = a - bq</span>, so <span class="tex">R = aq - bq^2</span>, and a cost <span class="tex">C = F + cq + dq^2</span>. Then</p>
+    <span class="texd">MR = a - 2bq, \qquad MC = c + 2dq, \qquad MR = MC \;\Rightarrow\; q^* = \frac{a - c}{2(b + d)}</span>
+    <p>With <span class="tex">a = 50</span>, <span class="tex">b = 0.02</span>, <span class="tex">c = 5</span>, <span class="tex">d = 0.01</span> and <span class="tex">F = 2000</span>, <span class="tex">q^* = 45/0.06 = 750</span> units at a price of 35, for a profit of 14,875. It's a maximum because <span class="tex">P''(q) = -2(b + d) &lt; 0</span>: the slope goes from positive to negative.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-profit">
+  <div class="scope">
+    <p class="plot-label"><b>Money against units made</b>: <span style="color:var(--pos)">revenue</span>, <span style="color:var(--neg)">cost</span> and <span style="color:var(--signal)">profit</span>, with tangents at your quantity</p>
+    <canvas id="pr-plot" style="height:260px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="pr-q">Units made, q</label><output for="pr-q"></output></div>
+      <input type="range" id="pr-q" min="0" max="1500" value="300"></div>
+    <div class="ctl"><div class="ctl-head"><label for="pr-a">Price for the first unit, a</label><output for="pr-a"></output></div>
+      <input type="range" id="pr-a" min="20" max="80" value="50"></div>
+    <div class="ctl"><div class="ctl-head"><label for="pr-c">Cost per unit, c</label><output for="pr-c"></output></div>
+      <input type="range" id="pr-c" min="1" max="30" value="5"></div>
+    <p class="readout">MR <strong id="pr-mr">–</strong> · MC <strong id="pr-mc">–</strong> · profit <strong id="pr-p">–</strong></p>
+    <p class="readout"><span class="verdict" id="pr-v">–</span></p>
+  </div>
+  <figcaption>Move q until the two tangents are parallel: that's MR = MC, and the yellow profit curve is flat at its peak. Raise the unit cost and the best quantity shrinks.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>5. Edges: a derivative across pixels</h2>
+  <p>A greyscale photo is a grid of brightness values <span class="tex">I(x, y)</span>. An edge is where brightness changes quickly, so edges are where the derivative is large. With pixels, the smallest step is one pixel, and the derivative becomes a difference of neighbours:</p>
+  <span class="texd">I_x \approx \frac{I(x+1, y) - I(x-1, y)}{2}, \qquad I_y \approx \frac{I(x, y+1) - I(x, y-1)}{2}, \qquad |\nabla I| = \sqrt{I_x^2 + I_y^2}</span>
+  <p>The pair <span class="tex">(I_x, I_y)</span> is the <em>gradient</em> of the image: it points in the direction brightness increases fastest, and its length says how fast. Edge detectors in phone cameras, lane-keeping systems and medical-imaging software start from this map. Real images are noisy, and Section 3 showed what derivatives do to noise, so detectors blur slightly first.</p>
+</section>
+
+<figure class="inst" id="w-edge">
+  <div class="scope">
+    <div class="imgpair">
+      <div><p class="plot-label"><b>The photo</b> (Greek coins from Pompeii)</p><canvas id="ed-in"></canvas></div>
+      <div><p class="plot-label"><b id="ed-lab">Gradient magnitude</b></p><canvas id="ed-out"></canvas></div>
+    </div>
+  </div>
+  <div class="controls">
+    <label class="ctl check">Show <select class="pick" id="ed-mode" aria-label="What to show">
+      <option value="mag">gradient magnitude |∇I|</option><option value="x">horizontal derivative Iₓ</option>
+      <option value="y">vertical derivative I_y</option><option value="edge">edges (above a threshold)</option>
+    </select></label>
+    <div class="ctl"><div class="ctl-head"><label for="ed-b">Blur first</label><output for="ed-b"></output></div>
+      <input type="range" id="ed-b" min="0" max="40" value="10"></div>
+    <div class="ctl"><div class="ctl-head"><label for="ed-n">Added noise</label><output for="ed-n"></output></div>
+      <input type="range" id="ed-n" min="0" max="40" value="0"></div>
+    <div class="ctl"><div class="ctl-head"><label for="ed-t">Edge threshold</label><output for="ed-t"></output></div>
+      <input type="range" id="ed-t" min="5" max="120" value="40"></div>
+  </div>
+  <figcaption>The horizontal derivative lights up the left and right rims of each coin, the vertical one the top and bottom. Add noise with no blur and the edges drown. Image: Brooklyn Museum, no known copyright restrictions, via scikit-image.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>6. Going downhill: how neural networks learn</h2>
+  <p>A neural network is a long chain of simple functions with adjustable numbers called <em>weights</em>. Its error <span class="tex">L</span> on the training data depends on all of them, and training means finding weights that make <span class="tex">L</span> small. With two weights, <span class="tex">L</span> is a landscape over a plane. Real models have billions of weights, but the idea is the same.</p>
+  <p>The <em>partial derivative</em> <span class="tex">\partial L/\partial w_i</span> is the slope in the direction of one weight with the others held still. Together they form the gradient <span class="tex">\nabla L</span>, which points straight uphill. So step the other way, a little at a time:</p>
+  <span class="texd">\mathbf{w} \leftarrow \mathbf{w} - \eta\,\nabla L(\mathbf{w})</span>
+  <p>The step size <span class="tex">\eta</span> is the <em>learning rate</em>. Too small and training crawls. Too large and each step overshoots the valley and lands higher up the far side.</p>
+  <details class="derive">
+    <summary>Exactly when the steps overshoot</summary>
+    <p>Near the bottom of a valley the error looks like a bowl, <span class="tex">L = A_1(w_1 - w_1^*)^2 + A_2(w_2 - w_2^*)^2</span>. Its gradient is <span class="tex">\big(2A_1(w_1 - w_1^*),\ 2A_2(w_2 - w_2^*)\big)</span>, so one step multiplies each distance from the bottom by</p>
+    <span class="texd">1 - 2\eta A_i</span>
+    <p>The distance shrinks only if <span class="tex">|1 - 2\eta A_i| &lt; 1</span>, that is <span class="tex">\eta &lt; 1/A_i</span>. The steepest direction sets the limit: with <span class="tex">A_2 = 6</span>, any <span class="tex">\eta</span> above <span class="tex">1/6 \approx 0.167</span> bounces out, however gentle the other direction is.</p>
+  </details>
+  <p>Where do the billions of partial derivatives come from? From the chain rule, run backwards. A <em>forward pass</em> pushes the data through the layers to a prediction and an error. A <em>backward pass</em> then sends the error back, each layer multiplying in its own local derivative, so one sweep gives the slope of the error with respect to every weight. Rumelhart, Hinton and Williams called this <em>back-propagation</em> in 1986: adjust every weight to shrink the error, and repeat.</p>
+  <details class="derive">
+    <summary>The backward pass for the small network below</summary>
+    <p>The network takes <span class="tex">x</span>, makes <span class="tex">H</span> hidden values <span class="tex">h_j = \tanh(w_j x + b_j)</span>, and predicts <span class="tex">\hat y = \sum_j v_j h_j + c</span>. The error over <span class="tex">N</span> points is <span class="tex">L = \tfrac{1}{N}\sum (\hat y - y)^2</span>. The chain rule gives, for each point,</p>
+    <span class="texd">\frac{\partial L}{\partial \hat y} = \frac{2}{N}(\hat y - y), \quad \frac{\partial L}{\partial v_j} = \frac{\partial L}{\partial \hat y}\,h_j, \quad \frac{\partial L}{\partial w_j} = \frac{\partial L}{\partial \hat y}\,v_j\,(1 - h_j^2)\,x</span>
+    <p>using <span class="tex">\tfrac{d}{dz}\tanh z = 1 - \tanh^2 z</span>. Each line reuses the one before, which is why the backward pass costs about the same as the forward one, however many weights there are.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-gd">
+  <div class="scope">
+    <p class="plot-label"><b>An error landscape</b> over two weights, contour lines, with <span style="color:var(--signal)">gradient descent from your starting point</span>. Click to choose the start.</p>
+    <canvas id="gd-plot" style="height:300px; cursor:crosshair"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="gd-eta">Learning rate η</label><output for="gd-eta"></output></div>
+      <input type="range" id="gd-eta" min="5" max="200" value="60"></div>
+    <div class="ctl"><div class="ctl-head"><label for="gd-a">Steepness of the narrow direction</label><output for="gd-a"></output></div>
+      <input type="range" id="gd-a" min="10" max="120" value="60"></div>
+    <p class="readout"><span class="verdict" id="gd-v">–</span></p>
+  </div>
+  <figcaption>Push η past 1/A₂ and the path zigzags outwards. Make the valley narrower and the safe learning rate shrinks with it: one reason real training uses cleverer variants of this rule.</figcaption>
+</figure>
+
+<figure class="inst" id="w-net">
+  <div class="scope">
+    <div class="grid2">
+      <div class="stack">
+        <p class="plot-label"><b>The network's curve</b> through <span style="color:var(--signal)">40 noisy points</span></p>
+        <canvas id="nt-fit" style="height:240px"></canvas>
+      </div>
+      <div class="stack">
+        <p class="plot-label"><b>Error against training steps</b>, powers of ten</p>
+        <canvas id="nt-loss" style="height:240px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="nt-go"><span class="ico"></span><span class="lbl">Train</span></button>
+    <button class="btn ghost" id="nt-reset"><span class="lbl">New network</span></button>
+    <div class="ctl"><div class="ctl-head"><label for="nt-h">Hidden units</label><output for="nt-h"></output></div>
+      <input type="range" id="nt-h" min="1" max="32" value="16"></div>
+    <div class="ctl"><div class="ctl-head"><label for="nt-lr">Learning rate</label><output for="nt-lr"></output></div>
+      <input type="range" id="nt-lr" min="1" max="30" value="5"></div>
+    <p class="readout">Steps <strong id="nt-s">0</strong> · error <strong id="nt-e">–</strong></p>
+  </div>
+  <figcaption>Every step is one forward pass, one backward pass and one small move downhill for all the weights. With one hidden unit the network can only draw an S-shape. Push the learning rate up to 0.2 or beyond and training can blow up, just like the landscape above.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>What to take away</h2>
+  <p>The derivative is the limit of a rise over a run: the slope at an instant. Two rules, the power rule and the chain rule, come straight from that limit. Velocity and acceleration are derivatives, and motion sensors measure them directly, because differentiating a noisy signal magnifies the noise. Profit peaks where its derivative is zero, which is where marginal revenue meets marginal cost. Edges are where the brightness gradient is large. And a neural network learns by computing the gradient of its error with the chain rule run backwards, then stepping downhill. Next, Lesson 11 runs the film backwards: adding up tiny pieces to get totals, which is integration.</p>
+</section>
+
+<section class="col">
+  <h2>Sources</h2>
+  <ol class="sources">
+    <li>Woodman, O. J. (2007). <em>An introduction to inertial navigation</em>. Technical report UCAM-CL-TR-696, University of Cambridge Computer Laboratory. <a href="https://doi.org/10.48456/tr-696">doi:10.48456/tr-696</a></li>
+    <li>Rumelhart, D. E., Hinton, G. E. &amp; Williams, R. J. (1986). Learning representations by back-propagating errors. <em>Nature</em> 323, 533–536. <a href="https://doi.org/10.1038/323533a0">doi:10.1038/323533a0</a></li>
+    <li>Coins image: Greek coins from Pompeii, Brooklyn Museum Collection, no known copyright restrictions; distributed with scikit-image as <code>skimage.data.coins</code>.</li>
+  </ol>
+</section>
+</main>
+
+<footer class="next">
+  Previous: <a href="../limits/index.html">Getting Infinitely Close</a>.<br>
+  Coming next in Calculus: the integral, adding up infinitely many slices, from energy bills and rainfall odds to the light in film CGI.<br>
+  Part of <a href="../index.html">Math in Motion</a>. The code that made this video and these instruments is <a id="repo-link" href="#">on GitHub</a>.
+</footer>
+
+<script src="../shared/mim.js"></script>
+<script defer src="../shared/katex/katex.min.js"
+  onload="document.querySelectorAll('.tex,.texd').forEach(function(el){try{katex.render(el.textContent,el,{displayMode:el.classList.contains('texd'),throwOnError:false});}catch(e){}})"></script>
+<script>
+const REPO_URL = "https://github.com/pratikrelekar/math-in-motion";   // edit if your repo lives elsewhere
+document.getElementById("repo-link").href = REPO_URL;
+
+(function () {
+  const { Plot, C, slider, rng, whileVisible, onResize, playButton, TAU, reduceMotion } = MIM;
+  MIM.guardVideo(document.querySelector(".video video"));
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const sup = (k) => String(k).replace(/-/g, "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); }
+
+  // ------------------------------------------------------------ hero: a tangent drawing the derivative
+  (function hero() {
+    const cv = document.getElementById("hero");
+    const top = new Plot(cv, { x: [-6, 6], y: [-1.4, 1.4], pad: { l: 6, r: 6, t: 6, b: 8 } });
+    const f = (x) => 0.9 * Math.sin(1.1 * x) + 0.35 * Math.sin(2.3 * x + 0.4);
+    const df = (x) => 0.99 * Math.cos(1.1 * x) + 0.805 * Math.cos(2.3 * x + 0.4);
+    let t0 = performance.now() / 1000;
+    function draw(t) {
+      const T = (t - t0) % 11, x0 = -6 + 12 * Math.min(1, T / 9);
+      top.clear(); const g = top.g, H = top.h, W = top.w;
+      const ink = css("--ink"), rule = css("--rule"), link = css("--link");
+      const yTop = (y) => 6 + (1 - (y + 1.4) / 2.8) * (H * 0.5 - 10);            // upper half: f
+      const yBot = (y) => H * 0.55 + (1 - (y + 2) / 4) * (H * 0.45 - 8);          // lower half: f'
+      const X = (x) => top.X(x);
+      g.save(); g.lineWidth = 1; g.strokeStyle = rule; g.beginPath(); g.moveTo(X(-6), yBot(0)); g.lineTo(X(6), yBot(0)); g.stroke();
+      g.lineWidth = 2.2; g.strokeStyle = ink; g.beginPath();
+      for (let i = 0; i <= 400; i++) { const x = -6 + 12 * i / 400; i ? g.lineTo(X(x), yTop(f(x))) : g.moveTo(X(x), yTop(f(x))); } g.stroke();
+      g.strokeStyle = link; g.beginPath();
+      for (let i = 0; i <= 400; i++) { const x = -6 + 12 * i / 400; if (x > x0) break; i ? g.lineTo(X(x), yBot(df(x))) : g.moveTo(X(x), yBot(df(x))); } g.stroke();
+      const m = df(x0), w = 1.1; g.strokeStyle = link; g.lineWidth = 1.6; g.beginPath();
+      g.moveTo(X(x0 - w), yTop(f(x0) - m * w)); g.lineTo(X(x0 + w), yTop(f(x0) + m * w)); g.stroke();
+      g.fillStyle = link; g.beginPath(); g.arc(X(x0), yTop(f(x0)), 4, 0, TAU); g.fill(); g.beginPath(); g.arc(X(x0), yBot(m), 4, 0, TAU); g.fill();
+      g.setLineDash([3, 3]); g.strokeStyle = rule; g.beginPath(); g.moveTo(X(x0), yTop(f(x0))); g.lineTo(X(x0), yBot(m)); g.stroke(); g.restore();
+      top.text(`slope ${m >= 0 ? "+" : "−"}${Math.abs(m).toFixed(2)}`, X(x0) + 8, yBot(m) - 8, { px: true, color: css("--ink-2"), size: 12 });
+    }
+    if (reduceMotion()) { draw(t0 + 6); onResize(() => draw(t0 + 6)); } else whileVisible(cv, (dt, t) => draw(t));
+    cv.addEventListener("click", () => { t0 = performance.now() / 1000; });
+  })();
+
+  // ------------------------------------------------------------ 1. chord to tangent
+  (function tangent() {
+    const FN = {
+      sq:   { f: (x) => x * x, d: (x) => 2 * x, y: [-0.5, 4.5], dy: [-4.5, 4.5] },
+      cube: { f: (x) => x * x * x, d: (x) => 3 * x * x, y: [-8.5, 8.5], dy: [-1, 12.5] },
+      sin:  { f: Math.sin, d: Math.cos, y: [-1.3, 1.3], dy: [-1.3, 1.3] },
+      exp:  { f: Math.exp, d: Math.exp, y: [-0.3, 7.6], dy: [-0.3, 7.6] },
+      abs:  { f: Math.abs, d: (x) => x > 0 ? 1 : x < 0 ? -1 : NaN, y: [-0.3, 2.2], dy: [-1.5, 1.5] },
+    };
+    const sel = document.getElementById("tn-fn");
+    const pf = new Plot(document.getElementById("tn-f"), { x: [-2, 2], pad: { l: 10, r: 10, t: 8, b: 20 } });
+    const pd = new Plot(document.getElementById("tn-d"), { x: [-2, 2], pad: { l: 10, r: 10, t: 8, b: 20 } });
+    const X = slider("tn-x", { map: (v) => v / 100, fmt: (v) => v.toFixed(2), onInput: draw });
+    const Hh = slider("tn-h", { map: (v) => v === 0 ? 1 : Math.pow(10, -v / 10), fmt: (v) => v >= 0.01 ? v.toFixed(2) : "10" + sup(Math.round(Math.log10(v))), onInput: draw });
+    function draw() {
+      const F = FN[sel.value], x = X.value, h = Hh.value;
+      pf.y = F.y; pd.y = F.dy;
+      const xs = [], ys = [], ds = [];
+      for (let i = 0; i <= 400; i++) { const v = -2 + 4 * i / 400; xs.push(v); ys.push(F.f(v)); ds.push(F.d(v)); }
+      const ticks = [-2, -1, 0, 1, 2].map((v) => [v, String(v)]);
+      pf.clear().axes({ xTicks: ticks, zero: true, yAxis: false }); pf.line(xs, ys, C.signal, 2.2);
+      const m = (F.f(x + h) - F.f(x)) / h;
+      pf.line([-2, 2], [F.f(x) + m * (-2 - x), F.f(x) + m * (2 - x)], C.probe, 1.6);
+      pf.dot(x, F.f(x), 4, C.scopeInk); if (h > 0.03) pf.dot(x + h, F.f(x + h), 4, C.probe);
+      pd.clear().axes({ xTicks: ticks, zero: true, yAxis: false });
+      if (sel.value === "abs") { pd.line([-2, -0.001], [-1, -1], C.pos, 2.2); pd.line([0.001, 2], [1, 1], C.pos, 2.2); }
+      else pd.line(xs, ds, C.pos, 2.2);
+      const dv = F.d(x);
+      if (isFinite(dv)) pd.dot(x, dv, 4, C.scopeInk);
+      pd.dot(x, Math.max(F.dy[0], Math.min(F.dy[1], m)), 3.5, C.probe);
+      document.getElementById("tn-c").textContent = m.toFixed(6);
+      document.getElementById("tn-v").textContent = isFinite(dv) ? dv.toFixed(6) : "none (a corner)";
+    }
+    sel.addEventListener("change", draw); draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 3. motion and noise
+  (function motion() {
+    const ss = (z) => { z = Math.max(0, Math.min(1, z)); return z * z * (3 - 2 * z); };
+    const v = (t) => 2 * (ss(t / 3) - ss((t - 13) / 3));
+    const a = (t) => { const d = (z) => (z > 0 && z < 1) ? 6 * z * (1 - z) : 0; return 2 * (d(t / 3) - d((t - 13) / 3)) / 3; };
+    const sTrue = (() => { const N = 16001, out = new Float64Array(N); for (let i = 1; i < N; i++) { const t = i * 0.001; out[i] = out[i - 1] + 0.0005 * (v(t) + v(t - 0.001)); } return (t) => out[Math.min(N - 1, Math.max(0, Math.round(t * 1000)))]; })();
+    const ps = new Plot(document.getElementById("mo-s"), { x: [0, 16], y: [-2, 28], pad: { l: 8, r: 8, t: 6, b: 18 } });
+    const pv = new Plot(document.getElementById("mo-v"), { x: [0, 16], y: [-1, 3], pad: { l: 8, r: 8, t: 6, b: 18 } });
+    const pa = new Plot(document.getElementById("mo-a"), { x: [0, 16], y: [-3, 3], pad: { l: 8, r: 8, t: 6, b: 18 } });
+    const Nz = slider("mo-n", { map: (x) => x / 1000, fmt: (x) => (x * 100).toFixed(1) + " cm", onInput: draw });
+    const Dt = slider("mo-dt", { map: (x) => x / 100, fmt: (x) => x.toFixed(2) + " s", onInput: draw });
+    let seed = 1;
+    document.getElementById("mo-new").addEventListener("click", () => { seed++; draw(); });
+    function draw() {
+      const dt = Dt.value, sig = Nz.value, r = rng(seed);
+      const n = Math.floor(16 / dt), T = [], S = [];
+      for (let k = 0; k <= n; k++) { const t = k * dt; T.push(t); S.push(sTrue(t) + sig * gauss(r)); }
+      const tt = [], vv = [], aa = [];
+      for (let k = 1; k < n; k++) { tt.push(T[k]); vv.push((S[k + 1] - S[k - 1]) / (2 * dt)); aa.push((S[k + 1] - 2 * S[k] + S[k - 1]) / (dt * dt)); }
+      const fine = Array.from({ length: 401 }, (_, i) => i * 0.04);
+      const ticks = [0, 4, 8, 12, 16].map((x) => [x, x + " s"]);
+      ps.clear().axes({ xTicks: ticks, yAxis: false }); ps.line(fine, fine.map(sTrue), C.scopeDim, 1.5); ps.line(T, S, C.signal, 1.6);
+      pv.clear().axes({ xTicks: ticks, yAxis: false }); pv.line(fine, fine.map(v), C.scopeDim, 1.5); pv.line(tt, vv.map((y) => Math.max(-1, Math.min(3, y))), C.probe, 1.5);
+      pa.clear().axes({ xTicks: ticks, yAxis: false }); pa.line(fine, fine.map(a), C.scopeDim, 1.5); pa.line(tt, aa.map((y) => Math.max(-3, Math.min(3, y))), C.pos, 1.3);
+      const nv = Math.SQRT2 * sig / (2 * dt), na = Math.sqrt(6) * sig / (dt * dt);
+      document.getElementById("mo-r").innerHTML = `Expected noise: height <strong>${(sig * 100).toFixed(1)} cm</strong> → velocity <strong>${nv.toFixed(2)} m/s</strong> → acceleration <strong>${na.toFixed(2)} m/s²</strong> (the real peak is 1 m/s²).`;
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 4. marginal revenue and cost
+  (function profit() {
+    const B = 0.02, D = 0.01, Fx = 2000;
+    const p = new Plot(document.getElementById("pr-plot"), { x: [0, 1500], y: [-6, 40], pad: { l: 34, r: 10, t: 8, b: 22 } });
+    const Q = slider("pr-q", { map: (v) => +v, fmt: (v) => String(v), onInput: draw });
+    const A = slider("pr-a", { map: (v) => +v, fmt: (v) => String(v), onInput: draw });
+    const Cc = slider("pr-c", { map: (v) => +v, fmt: (v) => String(v), onInput: draw });
+    function draw() {
+      const a = A.value, c = Cc.value, q = Q.value;
+      const R = (x) => (a * x - B * x * x) / 1000, Co = (x) => (Fx + c * x + D * x * x) / 1000, P = (x) => R(x) - Co(x);
+      const mr = a - 2 * B * q, mc = c + 2 * D * q, qs = Math.max(0, (a - c) / (2 * (B + D)));
+      const xs = Array.from({ length: 301 }, (_, i) => i * 5);
+      p.clear().axes({ xTicks: [0, 500, 1000, 1500].map((v) => [v, String(v)]), zero: true, yAxis: false });
+      for (const v of [0, 20, 40]) p.text(v ? v + "k" : "0", 30, p.Y(v), { px: true, color: C.scopeDim, align: "right", base: "middle", size: 10 });
+      p.line(xs, xs.map(R), C.pos, 2.2); p.line(xs, xs.map(Co), C.neg, 2.2); p.line(xs, xs.map(P), C.signal, 2.2);
+      const w = 220;
+      p.line([q - w, q + w], [R(q) - mr * w / 1000, R(q) + mr * w / 1000], C.scopeInk, 1.4);
+      p.line([q - w, q + w], [Co(q) - mc * w / 1000, Co(q) + mc * w / 1000], C.scopeInk, 1.4);
+      p.vline(q, C.scopeGrid, [3, 3], 1); p.dot(q, P(q), 4, C.signal);
+      p.vline(qs, C.signal, [2, 4], 1, 0.6);
+      document.getElementById("pr-mr").textContent = mr.toFixed(2);
+      document.getElementById("pr-mc").textContent = mc.toFixed(2);
+      document.getElementById("pr-p").textContent = Math.round(P(q) * 1000).toLocaleString("en");
+      const best = Math.round(qs), price = a - B * best;
+      document.getElementById("pr-v").textContent = (mr > mc + 0.05 ? "MR > MC: make more. " : mr < mc - 0.05 ? "MR < MC: make fewer. " : "MR = MC: this is the peak. ") +
+        `Best: ${best} units at a price of ${price.toFixed(2)}, profit ${Math.round(P(qs) * 1000).toLocaleString("en")}.`;
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 5. edges in the coins photo
+  (function edges() {
+    const cin = document.getElementById("ed-in"), cout = document.getElementById("ed-out");
+    const mode = document.getElementById("ed-mode");
+    let W = 0, H = 0, base = null;
+    const Bl = slider("ed-b", { map: (v) => v / 10, fmt: (v) => v === 0 ? "none" : v.toFixed(1) + " px", onInput: run });
+    const Nn = slider("ed-n", { map: (v) => +v, fmt: (v) => v === 0 ? "none" : String(v), onInput: run });
+    const Th = slider("ed-t", { map: (v) => +v, fmt: (v) => String(v), onInput: run });
+    mode.addEventListener("change", run);
+    const img = new Image();
+    img.onload = () => {
+      W = img.naturalWidth; H = img.naturalHeight; cin.width = cout.width = W; cin.height = cout.height = H;
+      const g = cin.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, W, H).data;
+      base = new Float32Array(W * H); for (let i = 0; i < W * H; i++) base[i] = d[4 * i];
+      run();
+    };
+    img.src = "assets/coins.png";
+    function blur(a, s) {
+      if (s <= 0) return a;
+      const r = Math.ceil(3 * s), k = []; let sum = 0;
+      for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * s * s)); k.push(v); sum += v; }
+      for (let i = 0; i < k.length; i++) k[i] /= sum;
+      const tmp = new Float32Array(W * H), out = new Float32Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let acc = 0; for (let i = -r; i <= r; i++) acc += k[i + r] * a[y * W + Math.min(W - 1, Math.max(0, x + i))]; tmp[y * W + x] = acc; }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let acc = 0; for (let i = -r; i <= r; i++) acc += k[i + r] * tmp[Math.min(H - 1, Math.max(0, y + i)) * W + x]; out[y * W + x] = acc; }
+      return out;
+    }
+    function run() {
+      if (!base) return;
+      const r = rng(7), noisy = new Float32Array(W * H), amp = Nn.value;
+      for (let i = 0; i < W * H; i++) noisy[i] = base[i] + amp * gauss(r);
+      const inD = cin.getContext("2d").createImageData(W, H);
+      for (let i = 0; i < W * H; i++) { const v = Math.max(0, Math.min(255, noisy[i])); inD.data[4 * i] = inD.data[4 * i + 1] = inD.data[4 * i + 2] = v; inD.data[4 * i + 3] = 255; }
+      cin.getContext("2d").putImageData(inD, 0, 0);
+      const s = blur(noisy, Bl.value), out = cout.getContext("2d").createImageData(W, H), m = mode.value, th = Th.value;
+      const at = (x, y) => s[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const gx = (at(x + 1, y) - at(x - 1, y)) / 2, gy = (at(x, y + 1) - at(x, y - 1)) / 2, mag = Math.hypot(gx, gy);
+        let R = 0, G = 0, Bc = 0;
+        if (m === "mag") { R = G = Bc = Math.min(255, mag * 5); }
+        else if (m === "edge") { R = G = Bc = mag > th / 5 ? 255 : 0; }
+        else { const v = m === "x" ? gx : gy; const k = Math.min(255, Math.abs(v) * 6); if (v > 0) { R = k * 0.35; G = k * 0.82; Bc = k * 0.87; } else { R = k; G = k * 0.42; Bc = k * 0.36; } }
+        const i = 4 * (y * W + x); out.data[i] = R; out.data[i + 1] = G; out.data[i + 2] = Bc; out.data[i + 3] = 255;
+      }
+      cout.getContext("2d").putImageData(out, 0, 0);
+      document.getElementById("ed-lab").textContent = { mag: "Gradient magnitude |∇I|", x: "Iₓ: blue where it brightens to the right, red where it darkens", y: "I_y: blue where it brightens downwards, red where it darkens", edge: "Edges: |∇I| above the threshold" }[m];
+    }
+  })();
+
+  // ------------------------------------------------------------ 6a. gradient descent on a two-weight landscape
+  (function descent() {
+    const p = new Plot(document.getElementById("gd-plot"), { x: [-1, 3], y: [-0.7, 1.9], pad: { l: 8, r: 8, t: 8, b: 8 } });
+    const ETA = slider("gd-eta", { map: (v) => v / 1000, fmt: (v) => v.toFixed(3), onInput: draw });
+    const A2 = slider("gd-a", { map: (v) => v / 10, fmt: (v) => "A₂ = " + v.toFixed(1), onInput: draw });
+    const A1 = 1, WS = [1.2, 0.6];
+    let start = [-0.6, 1.6];
+    p.c.addEventListener("click", (e) => {
+      const r = p.c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+      const x = p.x[0] + (px - p.pad.l) / (p.w - p.pad.l - p.pad.r) * (p.x[1] - p.x[0]);
+      const y = p.y[0] + (p.h - p.pad.b - py) / (p.h - p.pad.t - p.pad.b) * (p.y[1] - p.y[0]);
+      start = [x, y]; draw();
+    });
+    function draw() {
+      const a2 = A2.value, eta = ETA.value;
+      const L = (w) => A1 * (w[0] - WS[0]) ** 2 + a2 * (w[1] - WS[1]) ** 2;
+      p.clear(); const g = p.g;
+      [0.05, 0.2, 0.5, 1, 1.8, 2.8, 4, 5.5].forEach((lv, i) => {
+        const xs = [], ys = []; for (let k = 0; k <= 160; k++) { const th = TAU * k / 160; xs.push(WS[0] + Math.sqrt(lv / A1) * Math.cos(th)); ys.push(WS[1] + Math.sqrt(lv / a2) * Math.sin(th)); }
+        p.line(xs, ys, C.probe, 1.1, 0.25 + 0.08 * (7 - i));
+      });
+      let w = start.slice(); const px = [w[0]], py = [w[1]]; let n = 0, done = false;
+      for (; n < 400; n++) { w = [w[0] - eta * 2 * A1 * (w[0] - WS[0]), w[1] - eta * 2 * a2 * (w[1] - WS[1])]; px.push(w[0]); py.push(w[1]); if (L(w) < 1e-6) { done = true; break; } if (L(w) > 1e4) break; }
+      const keep = px.map((x, i) => x > -1.5 && x < 3.5 && py[i] > -1.2 && py[i] < 2.4);
+      const cx = [], cy = []; for (let i = 0; i < px.length && keep[i]; i++) { cx.push(px[i]); cy.push(py[i]); }
+      p.line(cx, cy, C.signal, 1.6); cx.forEach((x, i) => { if (i < 60) p.dot(x, cy[i], 2.5, C.signal); });
+      p.dot(start[0], start[1], 4.5, C.scopeInk); p.dot(WS[0], WS[1], 3.5, C.pos);
+      const lim = 1 / a2, v = document.getElementById("gd-v");
+      if (done) { v.textContent = `Reaches the bottom in ${n + 1} steps. Safe learning rates here are below 1/A₂ = ${lim.toFixed(3)}.`; v.style.color = css("--ink"); }
+      else if (eta >= lim) { v.textContent = `η ≥ 1/A₂ = ${lim.toFixed(3)}: every step overshoots in the steep direction, and the path bounces out.`; v.style.color = css("--neg"); }
+      else { v.textContent = `Still crawling after 400 steps.`; v.style.color = css("--ink"); }
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 6b. a small network trained by back-propagation
+  (function net() {
+    const pf = new Plot(document.getElementById("nt-fit"), { x: [-2.7, 2.7], y: [-2.2, 2.2], pad: { l: 8, r: 8, t: 8, b: 8 } });
+    const pl = new Plot(document.getElementById("nt-loss"), { x: [0, 1], y: [-2.5, 1], pad: { l: 30, r: 8, t: 8, b: 20 } });
+    const Hn = slider("nt-h", { map: (v) => +v, fmt: (v) => String(v), onInput: () => { reset(); } });
+    const LR = slider("nt-lr", { map: (v) => v / 100, fmt: (v) => v.toFixed(2) });
+    const r0 = rng(3), X = [], Y = [];
+    for (let i = 0; i < 40; i++) X.push(-2.5 + 5 * r0());
+    X.sort((a, b) => a - b); for (const x of X) Y.push(Math.sin(1.6 * x) + 0.3 * x + 0.12 * gauss(r0));
+    let W1, B1, W2, B2, step, hist, seed = 11;
+    function reset() {
+      const r = rng(seed++), H = Hn.value;
+      W1 = Array.from({ length: H }, () => gauss(r)); B1 = Array.from({ length: H }, () => 0.5 * gauss(r));
+      W2 = Array.from({ length: H }, () => 0.3 * gauss(r)); B2 = 0; step = 0; hist = [];
+      draw();
+    }
+    function forward(x) { let y = B2; const h = new Array(W1.length); for (let j = 0; j < W1.length; j++) { h[j] = Math.tanh(W1[j] * x + B1[j]); y += W2[j] * h[j]; } return [y, h]; }
+    function trainStep() {
+      const H = W1.length, gW1 = new Array(H).fill(0), gB1 = new Array(H).fill(0), gW2 = new Array(H).fill(0); let gB2 = 0, L = 0;
+      for (let i = 0; i < X.length; i++) {
+        const [yh, h] = forward(X[i]), e = yh - Y[i]; L += e * e;
+        const gp = 2 * e / X.length; gB2 += gp;                                   // backward pass
+        for (let j = 0; j < H; j++) { gW2[j] += gp * h[j]; const gh = gp * W2[j] * (1 - h[j] * h[j]); gW1[j] += gh * X[i]; gB1[j] += gh; }
+      }
+      const lr = LR.value;
+      for (let j = 0; j < H; j++) { W1[j] -= lr * gW1[j]; B1[j] -= lr * gB1[j]; W2[j] -= lr * gW2[j]; } B2 -= lr * gB2;
+      step++; return L / X.length;
+    }
+    function draw() {
+      pf.clear().axes({ yAxis: false });
+      X.forEach((x, i) => pf.dot(x, Y[i], 3, C.signal));
+      const xs = [], ys = []; for (let k = 0; k <= 200; k++) { const x = -2.7 + 5.4 * k / 200, y = forward(x)[0]; xs.push(x); ys.push(isFinite(y) ? Math.max(-2.2, Math.min(2.2, y)) : 0); }
+      pf.line(xs, ys, C.probe, 2.2);
+      pl.clear(); const n = Math.max(1, hist.length); pl.x = [0, Math.max(100, n)];
+      for (const v of [1, 0, -1, -2]) pl.text("10" + sup(v), 26, pl.Y(v), { px: true, color: C.scopeDim, align: "right", base: "middle", size: 10 });
+      if (hist.length > 1) pl.line(hist.map((_, i) => i), hist.map((v) => Math.max(-2.5, Math.min(1, Math.log10(v)))), C.neg, 1.6);
+      const e = hist.length ? hist[hist.length - 1] : NaN;
+      document.getElementById("nt-s").textContent = step.toLocaleString("en");
+      document.getElementById("nt-e").textContent = isFinite(e) ? e.toFixed(4) : (hist.length ? "blew up" : "–");
+    }
+    let raf = 0;
+    playButton(document.getElementById("nt-go"), () => {
+      let alive = true;
+      const loop = () => { if (!alive) return; for (let k = 0; k < 20; k++) { const L = trainStep(); hist.push(L); if (!isFinite(L)) { alive = false; break; } } if (hist.length > 20000) hist = hist.filter((_, i) => i % 2 === 0); draw(); if (alive) raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
+      return () => { alive = false; cancelAnimationFrame(raf); };
+    });
+    document.getElementById("nt-reset").addEventListener("click", reset);
+    reset(); onResize(draw);
+  })();
+})();
+</script>
+</body>
+</html>

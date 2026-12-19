@@ -20,6 +20,9 @@ hook → intuition (pictures, no symbols) → the maths (colour-coded to the pic
 | `lessons/topology/shape_of_data.py` | Topological data analysis: Euler characteristic, Rips complexes, boundary matrices, Betti numbers, persistent homology, cubical complexes and Betti curves of images | ① seeing the shape of a point cloud ② sensor coverage without GPS ③ loops in viral evolution ④ pockets for drug design |
 | `lessons/mood/what_music_does.py` | Spectral centroid, autocorrelation, wavelength, cents, binaural beats | ① brightness (and why distortion is bright) ② how apps find tempo ③ why bass is felt and leads the beat ④ dopamine and chills; metal and anger ⑤ myths: 432 Hz, 528 Hz, brainwave tuning, Mozart |
 | `lessons/chaos/why_forecasts_run_out.py` | Dynamical systems and chaos: the Lorenz equations, Lyapunov exponents, the forecast horizon, ensembles, the logistic map | ① why weather forecasts run out at about two weeks ② ensemble probabilities for farm decisions ③ weather versus climate ④ May's insect-population model |
+| `lessons/calculus/getting_infinitely_close.py` | Limits: the ε–δ definition, limits of sequences, functions and averages, Newton's method, series, limits at infinity, long-run stability | ① 0/0 and speed at an instant ② how calculators stop at 16 digits ③ Big-O and how programs scale ④ the Millennium Bridge's crowd-driven sway |
+| `lessons/calculus/slope_at_an_instant.py` | Derivatives: the limit definition, power and chain rules, velocity and acceleration, marginal analysis, image gradients, gradient descent and back-propagation | ① what an IMU measures ② where profit peaks (MR = MC) ③ edge detection ④ how neural networks learn |
+| `lessons/calculus/adding_up_infinity.py` | Integrals: Riemann sums, the fundamental theorem, probability densities, degree-days, double integration, integral control, Monte Carlo integration | ① energy from power and the rocket equation ② rainfall odds and growing degree-days ③ inertial-navigation drift ④ PID control ⑤ the rendering equation |
 
 ## Scenes in Lesson 3 (Why Some Notes Clash)
 
@@ -38,6 +41,48 @@ with the same pipeline as Lessons 1–2. A literature review behind its claims i
 | `H4_AddingUpPartials` | Two stacks of partials; D(r) traced live from unison to the octave, its dips at 6/5, 5/4, 4/3, 3/2, 5/3, 2/1 |
 | `H5_Harmonicity` | Shared period T = q/f₁ = 1/gcd; a table of repeat times; equal temperament's slightly flat fifth; the evidence and its cultural caveat |
 | `H6_Recap` | The three equations side by side |
+
+## Scenes in Lesson 9 (Getting Infinitely Close)
+
+`python render.py lessons/calculus/getting_infinitely_close.py --quality high` renders these in order and joins them into `getting_infinitely_close_full.mp4`. Captions only.
+
+| Scene | What it shows |
+|---|---|
+| `L1_Halfway` | Halfway to a wall, again and again: 1/2 + 1/4 + … → 1 |
+| `L2_ZeroOverZero` | sin(x)/x at 0 is 0/0, yet its values close in on 1; the ε–δ band and window |
+| `L3_Instant` | Average speed over a shrinking window, (s(1+h) − s(1))/h = 2 + h → 2 |
+| `L4_Newton` | √2 by Newton's method: correct digits double until all 16 are right |
+| `L5_Series` | The series for eˣ cut off below the last stored digit; fdlibm's fitted polynomial |
+| `L6_BigO` | n² against n log n for a billion items: 32 years against 30 seconds; Big-O as a limit |
+| `L7_LongRun` | Settle, approach, or grow; the Millennium Bridge, where walkers add negative damping past ~165 people |
+| `L8_Recap` | The lesson in six lines |
+
+## Scenes in Lesson 10 (The Slope at an Instant)
+
+| Scene | What it shows |
+|---|---|
+| `D1_Slopes` | A tangent slides along a curve and its slope draws the derivative; zero slope at the peak |
+| `D2_Rules` | The limit definition; the power rule from (x+h)³; the chain rule as nudges that multiply |
+| `D3_Motion` | A lift's height, velocity and acceleration; what an IMU's accelerometers and gyroscopes measure |
+| `D4_Marginal` | Revenue and cost curves with tangents; profit peaks where MR = MC (750 units) |
+| `D5_Edges` | A row of pixels across Pompeii coins, its derivative spikes, and the gradient-magnitude image |
+| `D6_Descent` | Contours of a two-weight error, the gradient, gradient descent, and a step size that overshoots |
+| `D7_Backprop` | Forward and backward passes through a network; a 1-16-1 network fitting 40 noisy points |
+| `D8_Recap` | The lesson in six lines |
+
+## Scenes in Lesson 11 (Adding Up Infinity)
+
+| Scene | What it shows |
+|---|---|
+| `I1_Slices` | Midpoint rectangles under a curve, 4 to 128 strips, converging on the integral |
+| `I2_Fundamental` | The area under v = 2t traces t²; the fundamental theorem of calculus |
+| `I3_Energy` | A day of household power and its kWh; the rocket equation from adding up kicks |
+| `I4_Rain` | Monthly rainfall as a gamma curve; probabilities of ranges as areas |
+| `I5_Warmth` | Growing degree-days: warmth above a base temperature, added up over a season |
+| `I6_Drift` | A 0.01 m/s² accelerometer error integrated twice: 18 m after a minute |
+| `I7_Control` | A thermostat with and without an integral term; PID |
+| `I8_Rendering` | The rendering equation and Monte Carlo renders at 1, 4, 16 and 256 samples per pixel |
+| `I9_Recap` | The lesson in seven lines |
 
 ## Scenes in Lesson 6 (Why Forecasts Run Out)
 

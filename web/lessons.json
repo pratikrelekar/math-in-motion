@@ -111,6 +111,40 @@
           "includes": "Oscillators and limit cycles · excitable cells · bifurcations · from rhythm to chaos"
         }
       ]
+    },
+    {
+      "id": "calculus",
+      "title": "Calculus",
+      "blurb": "The maths of change and accumulation, built from one idea, the limit: limits, derivatives and integrals, and the places they quietly run the modern world.",
+      "lessons": [
+        {
+          "slug": "limits",
+          "number": 9,
+          "title": "Getting Infinitely Close",
+          "summary": "Limits from scratch: 0/0 made meaningful, speed at an instant, how a calculator knows when 16 digits are enough, why n log n beats n² as inputs grow, and how a crowd made London's Millennium Bridge sway.",
+          "includes": "5-minute video · the ε–δ game · average speed shrinking to an instant · Newton's method and the series for eˣ · a Big-O race · a bridge that settles or sways · derivations of every equation",
+          "video_file": "lesson-9-limits.mp4",
+          "video_source": "media/getting_infinitely_close/high/getting_infinitely_close_full.mp4"
+        },
+        {
+          "slug": "derivatives",
+          "number": 10,
+          "title": "The Slope at an Instant",
+          "summary": "Derivatives from scratch: the slope at an instant, the power and chain rules, what a phone's motion sensor measures and why differentiating noise is risky, where profit peaks, how edges are found in photos, and how gradient descent and back-propagation train neural networks.",
+          "includes": "5-minute video · a chord turning into a tangent · noise through two derivatives · a profit curve with marginal revenue and cost · edge detection on a real photo · gradient descent you can break · a neural network trained in your browser · derivations of every equation",
+          "video_file": "lesson-10-derivatives.mp4",
+          "video_source": "media/slope_at_an_instant/high/slope_at_an_instant_full.mp4"
+        },
+        {
+          "slug": "integrals",
+          "number": 11,
+          "title": "Adding Up Infinity",
+          "summary": "Integrals from scratch: area as a limit of sums, the fundamental theorem, energy from power and the rocket equation, rainfall odds as area, growing degree-days for crops, sensor drift, the integral term in a thermostat, and the Monte Carlo light behind film CGI.",
+          "includes": "6-minute video · Riemann sums and their errors · the fundamental theorem · a day of electricity · rainfall odds · growing degree-days · drift and correction · a PID thermostat · a Monte Carlo renderer · derivations of every equation",
+          "video_file": "lesson-11-integrals.mp4",
+          "video_source": "media/adding_up_infinity/high/adding_up_infinity_full.mp4"
+        }
+      ]
     }
   ],
   "coming_next": ""

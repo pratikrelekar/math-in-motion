@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adding Up Infinity · Math in Motion</title>
+<meta name="description" content="Integrals from scratch: area as a limit of sums, the fundamental theorem of calculus, energy from power, the rocket equation, probability as area, growing degree-days, sensor drift, integral control, and the rendering equation behind film CGI.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-600.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/mim.css">
+<style>
+  .tex, .texd { font-family: var(--serif); }
+  .texd { display: block; text-align: center; margin: 1.3rem 0; overflow-x: auto; overflow-y: hidden; font-size: 1.12rem; padding: 0.2rem 0; }
+  .derive { background: var(--paper-2); border-radius: var(--radius); padding: 0.4rem 1.1rem 0.6rem; margin: 1.4rem 0; }
+  .derive summary { cursor: pointer; font: 600 0.95rem/1.4 var(--sans); padding: 0.55rem 0; }
+  .derive[open] summary { margin-bottom: 0.2rem; }
+  .sources { font: 400 0.92rem/1.6 var(--sans); color: var(--ink-2); }
+  .sources li { margin-bottom: 0.35rem; }
+  .verdict { font: 600 1rem/1.4 var(--sans); }
+  .aside { border-left: 3px solid var(--signal); padding: 0.2rem 0 0.2rem 1rem; color: var(--ink-2); font-style: italic; }
+  select.pick { font: 500 0.9rem var(--sans); padding: 0.45rem 0.6rem; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); }
+  #mc-img { width: 100%; max-width: 640px; display: block; margin: 0 auto; image-rendering: pixelated; border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Lesson navigation">
+  <span class="crumbs"><a href="/">Pratik Relekar</a><span class="sep" aria-hidden="true">/</span><a href="../index.html">Math in Motion</a></span>
+  <a href="../derivatives/index.html">Previous lesson: The Slope at an Instant</a>
+</nav>
+
+<header class="hero">
+  <div class="wide">
+    <h1>Adding Up<br>Infinity</h1>
+    <p class="dek">Integrals, from scratch: how adding up infinitely thin slices gives exact totals, why that undoes the derivative, and where the idea sits under energy bills, rainfall odds, a crop's calendar, phone navigation, thermostats and the light in a film frame.</p>
+    <canvas class="hero-wave" id="hero" aria-label="Rectangles under a curve, doubling in number again and again, until their total matches the area under the curve."></canvas>
+    <p class="hero-hint">Rectangles under a curve, doubling in number. Their total settles on the exact area: the integral. Click to start again.</p>
+  </div>
+</header>
+
+<figure class="video">
+  <video controls preload="metadata" playsinline poster="assets/poster.jpg">
+    <source src="videos/lesson-11-integrals.mp4" type="video/mp4">
+  </video>
+  <figcaption>The video version, with the maths on screen. Below, every step with its derivation, and instruments you can play with.</figcaption>
+</figure>
+
+<main>
+<section class="col">
+  <h2>How much, in total?</h2>
+  <p>A derivative asks how fast something is changing. An integral asks the reverse question: if something changes at a known rate, how much has built up in total? Distance from speed, energy from power, rainfall odds from a probability curve, light from all the directions it can arrive: each is a total built from a rate.</p>
+  <p>This series has used integrals since its first lesson. The Fourier transform in Lesson 1 multiplies a sound by a test wave and integrates the product over time. This lesson shows what that integral sign actually means, and why adding up infinitely many infinitely thin pieces gives a finite, exact answer.</p>
+</section>
+
+<section class="col">
+  <h2>1. A limit of sums</h2>
+  <p>To find the area under a curve <span class="tex">f(x)</span> between <span class="tex">a</span> and <span class="tex">b</span>, slice it into <span class="tex">n</span> strips of width <span class="tex">\Delta x = (b - a)/n</span>, treat each strip as a rectangle, and add them up. Thinner strips hug the curve better, and the total settles on one number. That limit is the integral:</p>
+  <span class="texd">\int_a^b f(x)\,dx = \lim_{n\to\infty}\sum_{i=1}^{n} f(x_i)\,\Delta x</span>
+  <p>The <span class="tex">\int</span> sign is a stretched S, for <em>sum</em>, and <span class="tex">dx</span> is what <span class="tex">\Delta x</span> becomes in the limit. Where <span class="tex">f</span> is negative its strips count as negative, so an integral is a <em>signed</em> area.</p>
+  <details class="derive">
+    <summary>Why taking each strip's midpoint is so much better than its left edge</summary>
+    <p>Near any point a smooth curve is almost a straight line. If you measure a strip's height at its left edge, a rising line makes every rectangle too short by about half the rise across the strip. That error is about <span class="tex">\tfrac{1}{2}f'\,\Delta x</span> per strip, times <span class="tex">\Delta x</span> of width, times <span class="tex">n</span> strips: it shrinks only like <span class="tex">1/n</span>.</p>
+    <p>Measure at the midpoint instead and, for a straight line, the bit you miss on one half of the strip exactly matches the extra on the other half. What's left comes from the curve's bending, <span class="tex">f''</span>, and shrinks like <span class="tex">1/n^2</span>. Double the strips and the left-edge error halves, but the midpoint error falls to a quarter. You can check both slopes on the error plot below.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-riemann">
+  <div class="scope">
+    <div class="grid2">
+      <div class="stack">
+        <p class="plot-label"><b>The strips</b> under <span style="color:var(--signal)">the curve</span></p>
+        <canvas id="rm-plot" style="height:250px"></canvas>
+      </div>
+      <div class="stack">
+        <p class="plot-label"><b>Error against number of strips</b>, both in powers of ten: <span style="color:var(--neg)">left edge</span>, <span style="color:var(--pos)">midpoint</span></p>
+        <canvas id="rm-err" style="height:250px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <label class="ctl check">Curve <select class="pick" id="rm-f" aria-label="Curve">
+      <option value="wave">1 + 0.6 sin 1.3x + 0.15x², 0 to 4</option>
+      <option value="sin">sin x, 0 to π</option>
+      <option value="bell">e^(−x²), −2 to 2</option>
+      <option value="signed">sin x, 0 to 2π (signed)</option>
+    </select></label>
+    <label class="ctl check">Height at <select class="pick" id="rm-m" aria-label="Where to measure each strip's height">
+      <option value="left">left edge</option><option value="mid" selected>midpoint</option><option value="right">right edge</option>
+    </select></label>
+    <div class="ctl"><div class="ctl-head"><label for="rm-n">Strips n</label><output for="rm-n"></output></div>
+      <input type="range" id="rm-n" min="0" max="1000" value="250"></div>
+    <p class="readout">Sum <strong id="rm-s">–</strong> · exact <strong id="rm-x">–</strong> · error <strong id="rm-e">–</strong></p>
+  </div>
+  <figcaption>The midpoint line falls twice as steeply as the left-edge line: each tenfold increase in strips buys one more correct digit from the left edge, and two from the midpoint. For sin x from 0 to 2π the positive and negative areas cancel exactly.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>2. The fundamental theorem: adding up undoes the slope</h2>
+  <p>Lesson 9's car had speed <span class="tex">v(t) = 2t</span>. The distance it covers is its speed added up over time, the area under the speed curve. Sweep that area out from 0 and plot the running total <span class="tex">A(t)</span>: it traces <span class="tex">t^2</span>, the car's distance, and after 3 seconds it reaches 9 metres.</p>
+  <p>That's no coincidence. Push the sweep a little further, from <span class="tex">x</span> to <span class="tex">x + h</span>, and the area grows by a thin strip of width <span class="tex">h</span> whose height is about <span class="tex">f(x)</span>. So the slope of the running total is the curve itself:</p>
+  <span class="texd">A(x) = \int_a^x f(t)\,dt \quad\Longrightarrow\quad A'(x) = \lim_{h\to 0}\frac{A(x+h) - A(x)}{h} = f(x)</span>
+  <p>This is the <em>fundamental theorem of calculus</em>, and it turns hard sums into easy subtraction. To integrate <span class="tex">f</span>, find any function <span class="tex">F</span> whose derivative is <span class="tex">f</span>, and subtract its two end values:</p>
+  <span class="texd">\int_a^b f(x)\,dx = F(b) - F(a), \qquad \text{for example}\quad \int_0^3 2t\,dt = \big[t^2\big]_0^3 = 9</span>
+</section>
+
+<figure class="inst" id="w-ftc">
+  <div class="scope">
+    <p class="plot-label"><b>A curve f</b>, with <span style="color:var(--pos)">area above the axis</span> and <span style="color:var(--neg)">area below it</span> swept up to your point</p>
+    <canvas id="ft-f" style="height:170px"></canvas>
+    <p class="plot-label"><b>The running total A(x)</b>, with <span style="color:var(--probe)">its tangent</span>, whose slope equals f(x)</p>
+    <canvas id="ft-a" style="height:170px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="ft-x">Sweep to x</label><output for="ft-x"></output></div>
+      <input type="range" id="ft-x" min="0" max="1000" value="450"></div>
+    <p class="readout">A(x) = <strong id="ft-A">–</strong> · slope of A = <strong id="ft-s">–</strong> · f(x) = <strong id="ft-v">–</strong></p>
+  </div>
+  <figcaption>Where f dips below zero, the running total goes down. Where f crosses zero, A has a peak or a valley: the derivative rule from Lesson 10, seen from the other side.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>3. Totals from rates: energy, and the rocket equation</h2>
+  <p>Power is a rate, measured in kilowatts. Energy is a total, measured in kilowatt-hours. An electricity meter integrates:</p>
+  <span class="texd">E = \int_{0}^{24\,\text{h}} P(t)\,dt</span>
+  <p>A 2 kW kettle running for six minutes uses <span class="tex">2 \times 0.1 = 0.2</span> kWh: a tall, thin strip. Lights and a television left on all evening draw much less power, but for hours, and can add up to more. The instrument below lets you build a day.</p>
+</section>
+
+<figure class="inst" id="w-energy">
+  <div class="scope">
+    <p class="plot-label"><b>A household's power over one day</b> (kW), with <span style="color:var(--signal)">the energy used</span> shaded</p>
+    <canvas id="en-plot" style="height:230px"></canvas>
+  </div>
+  <div class="controls">
+    <label class="ctl check"><input type="checkbox" id="en-k" checked> Kettle, 2 kW, 6 min</label>
+    <label class="ctl check"><input type="checkbox" id="en-o" checked> Oven, 2.4 kW, 1 h</label>
+    <label class="ctl check"><input type="checkbox" id="en-h"> Heater, 1.5 kW, evening</label>
+    <label class="ctl check"><input type="checkbox" id="en-ac"> Air conditioner, 1.2 kW, afternoon</label>
+    <div class="ctl"><div class="ctl-head"><label for="en-ev">Electric car charging (7 kW)</label><output for="en-ev"></output></div>
+      <input type="range" id="en-ev" min="0" max="8" value="0"></div>
+    <p class="readout">Energy today <strong id="en-e">–</strong> kWh · the kettle's share <strong id="en-ks">–</strong></p>
+  </div>
+  <figcaption>The car's charging block dwarfs everything else: 7 kW for even two hours is 14 kWh. Tall spikes look dramatic, but area is what you pay for.</figcaption>
+</figure>
+
+<section class="col">
+  <p>Rockets need the same idea. Each moment, a little mass <span class="tex">dm</span> of exhaust leaves at speed <span class="tex">v_e</span> and gives the rocket a small kick, but the kick depends on how heavy the rocket still is. Adding up all the kicks as the mass falls from <span class="tex">m_0</span> to <span class="tex">m_1</span> gives the rocket equation, written down by Konstantin Tsiolkovsky in 1903:</p>
+  <span class="texd">\Delta v = v_e \ln\frac{m_0}{m_1}</span>
+  <details class="derive">
+    <summary>The rocket equation from one line of momentum</summary>
+    <p>In a short time the rocket, of mass <span class="tex">m</span>, throws out exhaust of mass <span class="tex">-dm</span> (the rocket's mass goes down) backwards at speed <span class="tex">v_e</span> relative to itself. Momentum is conserved, so the rocket gains speed <span class="tex">dv</span> with <span class="tex">m\,dv = -v_e\,dm</span>. Add up the gains:</p>
+    <span class="texd">\Delta v = \int_{m_0}^{m_1} -\frac{v_e}{m}\,dm = v_e\big(\ln m_0 - \ln m_1\big) = v_e\ln\frac{m_0}{m_1}</span>
+    <p>The logarithm is the hard part of spaceflight: to double the speed change you need, you must <em>square</em> the ratio of full to empty mass.</p>
+  </details>
+</section>
+
+<section class="col">
+  <h2>4. Probability is area</h2>
+  <p class="aside">When I built crop-advisory models for a government agriculture department, rainfall was one of the main inputs. The next two sections show two ways integrals turn weather into numbers a farmer can plan with: the odds of a wet or a dry month, and the warmth a crop has banked.</p>
+  <p>Record the rain that falls in one month, year after year, and the totals pile up into a shape. Scale it so the total area is 1 and you have a <em>probability density</em> <span class="tex">p(r)</span>. Monthly rainfall is often modelled with a <em>gamma</em> curve: in a study of rainfall across Africa, a gamma curve was a suitable fit at roughly 98% of locations over all months.</p>
+  <p>For a continuous quantity the chance of any one exact amount is zero, because there are infinitely many. Only ranges have probabilities, and the probability of a range is the area over it:</p>
+  <span class="texd">P(a \le R \le b) = \int_a^b p(r)\,dr, \qquad \int_0^\infty p(r)\,dr = 1</span>
+  <details class="derive">
+    <summary>The gamma curve used below</summary>
+    <p>With a shape <span class="tex">k</span> and a scale <span class="tex">\theta</span>,</p>
+    <span class="texd">p(r) = \frac{r^{k-1}e^{-r/\theta}}{\Gamma(k)\,\theta^k}, \qquad \text{mean} = k\theta</span>
+    <p>A small <span class="tex">k</span> gives a curve piled up near zero with a long tail, as in dry climates where most months are dry and a few are very wet. A larger <span class="tex">k</span> gives a rounder hump, as in reliably wet seasons. The probabilities below come from adding up thin strips of this curve.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-rain">
+  <div class="scope">
+    <p class="plot-label"><b>Monthly rainfall</b> as a gamma curve, with <span style="color:var(--signal)">your range</span> and <span style="color:var(--neg)">a dry month</span> shaded</p>
+    <canvas id="rn-plot" style="height:240px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="rn-m">Average month</label><output for="rn-m"></output></div>
+      <input type="range" id="rn-m" min="20" max="250" value="80"></div>
+    <div class="ctl"><div class="ctl-head"><label for="rn-k">Shape k</label><output for="rn-k"></output></div>
+      <input type="range" id="rn-k" min="5" max="60" value="20"></div>
+    <div class="ctl"><div class="ctl-head"><label for="rn-lo">Range from</label><output for="rn-lo"></output></div>
+      <input type="range" id="rn-lo" min="0" max="300" value="50"></div>
+    <div class="ctl"><div class="ctl-head"><label for="rn-hi">to</label><output for="rn-hi"></output></div>
+      <input type="range" id="rn-hi" min="0" max="400" value="100"></div>
+    <div class="ctl"><div class="ctl-head"><label for="rn-d">A dry month is under</label><output for="rn-d"></output></div>
+      <input type="range" id="rn-d" min="0" max="100" value="30"></div>
+    <p class="readout">P(in range) <strong id="rn-p">–</strong> · P(dry) <strong id="rn-pd">–</strong></p>
+  </div>
+  <figcaption>A seasonal outlook that says "wetter than usual" nudges the average up. Watch how much the dry-month odds fall for a modest shift, and how a small shape k keeps them stubbornly high.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>5. Adding up warmth: growing degree-days</h2>
+  <p>A crop develops faster in warm weather and hardly at all below a base temperature. Agronomists therefore add up the warmth above the base, day by day, as <em>growing degree-days</em>:</p>
+  <span class="texd">\text{GDD} = \sum_{\text{days}}\left(\frac{T_{\max} + T_{\min}}{2} - T_{\text{base}}\right), \qquad \text{days below the base count as zero}</span>
+  <p>That is a sum of daily slices, the area between the temperature curve and the base line. Typical base temperatures are 0 °C for wheat and 10 °C for maize. A variety reaches stages such as flowering or maturity after a fairly steady total, so the running count helps time sowing, spraying and harvest, and crop models use it to predict development. One caution from the literature: there are two common ways of applying the base temperature to cool days, and they can give quite different totals, so a GDD figure only means something if you know how it was computed.</p>
+</section>
+
+<figure class="inst" id="w-gdd">
+  <div class="scope">
+    <p class="plot-label"><b>A season's daily mean temperature</b> (°C), with <span style="color:var(--pos)">degree-days above the base</span> shaded until the target is reached</p>
+    <canvas id="gd-plot" style="height:230px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="gd-w">How warm the season is</label><output for="gd-w"></output></div>
+      <input type="range" id="gd-w" min="-60" max="60" value="0"></div>
+    <label class="ctl check">Base <select class="pick" id="gd-b" aria-label="Base temperature">
+      <option value="10">10 °C (maize)</option><option value="0">0 °C (wheat)</option>
+    </select></label>
+    <div class="ctl"><div class="ctl-head"><label for="gd-t">Degree-days the variety needs</label><output for="gd-t"></output></div>
+      <input type="range" id="gd-t" min="200" max="3000" step="50" value="1200"></div>
+    <p class="readout"><span class="verdict" id="gd-v">–</span></p>
+  </div>
+  <figcaption>A season two degrees warmer than usual brings the date forward by weeks, because every day above the base adds a little more. The targets here are illustrative: real ones depend on the variety.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>6. Drift: a tiny error, integrated twice</h2>
+  <p>Lesson 10 left a phone measuring acceleration. To track position without satellites, it must integrate twice: acceleration to velocity, velocity to position. Any small constant error <span class="tex">\varepsilon</span> in the accelerometer gets integrated too:</p>
+  <span class="texd">\text{speed error} = \int_0^t \varepsilon\,d\tau = \varepsilon t, \qquad \text{position error} = \int_0^t \varepsilon\tau\,d\tau = \tfrac{1}{2}\varepsilon t^2</span>
+  <p>An error of 0.01 m/s², about a thousandth of gravity, becomes 18 metres after one minute and 1.8 kilometres after ten. In tests of a simple navigation system built on a phone-grade inertial sensor, the position drifted by over 150 metres after 60 seconds on average. That's why navigation systems keep correcting the drift with other sensors, such as satellite positioning or a magnetometer.</p>
+</section>
+
+<figure class="inst" id="w-drift">
+  <div class="scope">
+    <p class="plot-label"><b>Position error</b> (m) over one minute, <span style="color:var(--signal)">with</span> and <span style="color:var(--neg)">without</span> correction fixes</p>
+    <canvas id="dr-plot" style="height:220px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="dr-e">Accelerometer error ε</label><output for="dr-e"></output></div>
+      <input type="range" id="dr-e" min="0" max="1000" value="500"></div>
+    <div class="ctl"><div class="ctl-head"><label for="dr-f">A correcting fix every</label><output for="dr-f"></output></div>
+      <input type="range" id="dr-f" min="1" max="60" value="10"></div>
+    <p class="readout">After 60 s without fixes <strong id="dr-60">–</strong> · worst with fixes <strong id="dr-w">–</strong></p>
+  </div>
+  <figcaption>Each fix resets the error, so it never gets time to run away: halving the gap between fixes cuts the worst error to a quarter, because the error grows with the square of time.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>7. Integral control: adding up the error until it's gone</h2>
+  <p>A thermostat, a drone or a factory robot keeps comparing where it is with where it should be. The simplest rule pushes in proportion to the error <span class="tex">e(t)</span>. But a heated room keeps losing heat through its walls, and near the target the push becomes too small to make up for it. The room settles short of the target, with an error that never goes away.</p>
+  <p>The fix is to add a term proportional to the integral of the error, everything that has been wrong so far:</p>
+  <span class="texd">u(t) = K_p\,e(t) + K_i\int_0^t e(\tau)\,d\tau + K_d\frac{de}{dt}</span>
+  <p>While any error lingers, the integral keeps growing and pushes harder. It stops growing only when the error is exactly zero, so integral action makes the output match the target in steady state. The derivative term reacts to how fast the error is changing and softens overshoot. Together they make the PID controller.</p>
+  <details class="derive">
+    <summary>The size of the offset without the integral</summary>
+    <p>Model the room as <span class="tex">\dot T = u - k(T - T_{\text{out}})</span>, heating minus losses. With <span class="tex">u = K_p(T^* - T)</span> the room settles where the two balance, <span class="tex">K_p(T^* - T) = k(T - T_{\text{out}})</span>, so the leftover error is</p>
+    <span class="texd">T^* - T = \frac{k\,(T^* - T_{\text{out}})}{K_p + k}</span>
+    <p>Raising <span class="tex">K_p</span> shrinks it but never removes it. With an integral term the room can only settle where <span class="tex">\tfrac{d}{dt}\int e = e = 0</span>.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-pid">
+  <div class="scope">
+    <p class="plot-label"><b>Room temperature</b> over 12 hours (°C), target 21 °C, outside 5 °C. At hour 6, an optional open window doubles the heat loss.</p>
+    <canvas id="pd-plot" style="height:240px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="pd-p">Proportional Kₚ</label><output for="pd-p"></output></div>
+      <input type="range" id="pd-p" min="0" max="100" value="20"></div>
+    <div class="ctl"><div class="ctl-head"><label for="pd-i">Integral Kᵢ</label><output for="pd-i"></output></div>
+      <input type="range" id="pd-i" min="0" max="50" value="10"></div>
+    <div class="ctl"><div class="ctl-head"><label for="pd-d">Derivative K_d</label><output for="pd-d"></output></div>
+      <input type="range" id="pd-d" min="0" max="50" value="0"></div>
+    <label class="ctl check"><input type="checkbox" id="pd-w"> Open a window at hour 6</label>
+    <p class="readout">Error at the end <strong id="pd-e">–</strong> · highest temperature <strong id="pd-m">–</strong></p>
+  </div>
+  <figcaption>Set Kᵢ to zero and the room stalls short of 21 °C. Turn it back up and the offset disappears. Open the window and the integral slowly builds up the extra push needed to recover. Turn Kᵢ up a lot and the room overshoots: the integral has stored up too much push.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>8. The light in a film frame</h2>
+  <p>Film effects and modern rendering engines solve one enormous integral, the <em>rendering equation</em>. The light leaving a point on a surface towards the camera is the light the point gives off, plus the light arriving from every direction, weighted by how the surface reflects it:</p>
+  <span class="texd">L_o(\mathbf{x}, \omega_o) = L_e(\mathbf{x}, \omega_o) + \int_{\Omega} f_r(\mathbf{x}, \omega_i, \omega_o)\,L_i(\mathbf{x}, \omega_i)\cos\theta_i\,d\omega_i</span>
+  <p>The incoming light <span class="tex">L_i</span> is itself light leaving some other surface, so the integral contains itself. No formula solves it for a real scene. James Kajiya, who put it in this form in 1986, proposed solving it by Monte Carlo: follow random paths of light and average what they bring back. His own example images used 40 paths per pixel.</p>
+  <p>A Monte Carlo estimate is unbiased, so on average it is right, but each estimate is noisy. The noise shrinks only like <span class="tex">1/\sqrt{N}</span>: four times the samples halves it.</p>
+  <details class="derive">
+    <summary>Why the noise falls like one over the square root</summary>
+    <p>Pick directions <span class="tex">\omega_k</span> at random with probability density <span class="tex">p</span>, and estimate the integral by</p>
+    <span class="texd">\hat I_N = \frac{1}{N}\sum_{k=1}^{N}\frac{g(\omega_k)}{p(\omega_k)}</span>
+    <p>Each term has the right average, so <span class="tex">\hat I_N</span> does too. The terms are independent, so their variances add: the sum has variance <span class="tex">N\sigma^2</span>, and dividing by <span class="tex">N</span> leaves <span class="tex">\sigma^2/N</span>. The typical error is the square root, <span class="tex">\sigma/\sqrt N</span>. Renderers fight this with smarter choices of <span class="tex">p</span>, which shrink <span class="tex">\sigma</span>, and with denoising filters.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-mc">
+  <div class="scope">
+    <p class="plot-label"><b>A sphere on a floor under an even sky</b>, lit by Monte Carlo: each pixel averages random directions of incoming light</p>
+    <canvas id="mc-img"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="mc-n">Samples per pixel</label><output for="mc-n"></output></div>
+      <input type="range" id="mc-n" min="0" max="8" value="2"></div>
+    <p class="readout">Noise (difference from a 1024-sample render) <strong id="mc-e">–</strong> · predicted by 1/√N <strong id="mc-p">–</strong></p>
+  </div>
+  <figcaption>Each step of the slider doubles the samples, so the noise falls by about √2 each time: to halve it you need four times the work. The soft shadow under the sphere is the integral at work, because the sphere blocks part of the sky.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>What to take away</h2>
+  <p>An integral is the limit of a sum of thin slices, and the fundamental theorem makes it the reverse of a derivative. Meters integrate power into energy, rockets integrate small kicks into the rocket equation, and probability for continuous things is area under a curve. Farmers add up warmth into degree-days. Integration also has a cost: a tiny sensor error, integrated twice, runs away like <span class="tex">t^2</span>. In control, an integral of the error removes the offset that a simple push leaves behind. And film frames are integrals of light, estimated one random ray at a time. Limits, derivatives and integrals: how close, how fast, how much. Together they are calculus.</p>
+</section>
+
+<section class="col">
+  <h2>Sources</h2>
+  <ol class="sources">
+    <li>Husak, G. J., Michaelsen, J. &amp; Funk, C. (2007). Use of the gamma distribution to represent monthly rainfall in Africa for drought monitoring applications. <em>International Journal of Climatology</em> 27, 935–944. <a href="https://doi.org/10.1002/joc.1441">doi:10.1002/joc.1441</a></li>
+    <li>McMaster, G. S. &amp; Wilhelm, W. W. (1997). Growing degree-days: one equation, two interpretations. <em>Agricultural and Forest Meteorology</em> 87, 291–300. <a href="https://doi.org/10.1016/S0168-1923(97)00027-0">doi:10.1016/S0168-1923(97)00027-0</a></li>
+    <li>Woodman, O. J. (2007). <em>An introduction to inertial navigation</em>. Technical report UCAM-CL-TR-696, University of Cambridge Computer Laboratory. <a href="https://doi.org/10.48456/tr-696">doi:10.48456/tr-696</a></li>
+    <li>Åström, K. J. &amp; Murray, R. M. <em>Feedback Systems: An Introduction for Scientists and Engineers</em>, 2nd edition, Princeton University Press; chapter on PID control. <a href="https://www.cds.caltech.edu/~murray/amwiki/PID_Control.html">cds.caltech.edu/~murray/amwiki</a></li>
+    <li>Kajiya, J. T. (1986). The rendering equation. <em>ACM SIGGRAPH Computer Graphics</em> 20(4), 143–150. <a href="https://doi.org/10.1145/15886.15902">doi:10.1145/15886.15902</a></li>
+  </ol>
+</section>
+</main>
+
+<footer class="next">
+  Previous: <a href="../derivatives/index.html">The Slope at an Instant</a>.<br>
+  This completes the Calculus chapter for now. Topology &amp; Geometry and Dynamical Systems &amp; Chaos continue elsewhere in the series.<br>
+  Part of <a href="../index.html">Math in Motion</a>. The code that made this video and these instruments is <a id="repo-link" href="#">on GitHub</a>.
+</footer>
+
+<script src="../shared/mim.js"></script>
+<script defer src="../shared/katex/katex.min.js"
+  onload="document.querySelectorAll('.tex,.texd').forEach(function(el){try{katex.render(el.textContent,el,{displayMode:el.classList.contains('texd'),throwOnError:false});}catch(e){}})"></script>
+<script>
+const REPO_URL = "https://github.com/pratikrelekar/math-in-motion";   // edit if your repo lives elsewhere
+document.getElementById("repo-link").href = REPO_URL;
+
+(function () {
+  const { Plot, C, slider, logMap, rng, whileVisible, onResize, TAU, reduceMotion } = MIM;
+  MIM.guardVideo(document.querySelector(".video video"));
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const sup = (k) => String(k).replace(/-/g, "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
+  const fmtE = (v) => v === 0 ? "0" : Math.abs(v) < 1e-3 ? v.toExponential(2) : v.toPrecision(3);
+
+  // ------------------------------------------------------------ hero: rectangles doubling under a curve
+  (function hero() {
+    const cv = document.getElementById("hero");
+    const p = new Plot(cv, { x: [0, 4], y: [0, 4.4], pad: { l: 6, r: 6, t: 8, b: 6 } });
+    const f = (x) => 1 + 0.6 * Math.sin(1.3 * x) + 0.15 * x * x;
+    const exact = 4 - 0.6 / 1.3 * Math.cos(5.2) + 0.05 * 64 + 0.6 / 1.3;
+    let t0 = performance.now() / 1000;
+    function draw(t) {
+      const k = Math.min(7, Math.floor(((t - t0) % 12) / 1.4)), n = 2 << k, dx = 4 / n;
+      p.clear(); const g = p.g, ink = css("--ink"), link = css("--link");
+      g.save(); g.fillStyle = link; g.globalAlpha = 0.28; let s = 0;
+      for (let i = 0; i < n; i++) { const xm = (i + 0.5) * dx, y = f(xm); s += y * dx; g.fillRect(p.X(i * dx), p.Y(y), p.X(dx) - p.X(0) - (n < 64 ? 1 : 0), p.Y(0) - p.Y(y)); }
+      g.restore();
+      const xs = [], ys = []; for (let i = 0; i <= 300; i++) { const x = 4 * i / 300; xs.push(x); ys.push(f(x)); }
+      p.line(xs, ys, ink, 2.2);
+      p.text(`${n} strips · total ${s.toFixed(6)} · exact ${exact.toFixed(6)}`, 10, 16, { px: true, color: css("--ink-2"), size: 12 });
+    }
+    if (reduceMotion()) { draw(t0 + 9); onResize(() => draw(t0 + 9)); } else whileVisible(cv, (dt, t) => draw(t));
+    cv.addEventListener("click", () => { t0 = performance.now() / 1000; });
+  })();
+
+  // ------------------------------------------------------------ 1. Riemann sums and their errors
+  (function riemann() {
+    const FN = {
+      wave: { f: (x) => 1 + 0.6 * Math.sin(1.3 * x) + 0.15 * x * x, a: 0, b: 4, y: [0, 4.4], I: 4 - 0.6 / 1.3 * Math.cos(5.2) + 0.05 * 64 + 0.6 / 1.3 },
+      sin: { f: Math.sin, a: 0, b: Math.PI, y: [0, 1.15], I: 2 },
+      bell: { f: (x) => Math.exp(-x * x), a: -2, b: 2, y: [0, 1.1], I: 1.7641627815248893 },
+      signed: { f: Math.sin, a: 0, b: TAU, y: [-1.15, 1.15], I: 0 },
+    };
+    const sel = document.getElementById("rm-f"), meth = document.getElementById("rm-m");
+    const p = new Plot(document.getElementById("rm-plot"), { pad: { l: 8, r: 8, t: 8, b: 8 } });
+    const pe = new Plot(document.getElementById("rm-err"), { x: [0, 3], y: [-10, 0.5], pad: { l: 32, r: 8, t: 8, b: 20 } });
+    const N = slider("rm-n", { map: (v) => Math.max(1, Math.round(Math.pow(1000, v / 1000))), fmt: (v) => String(v), onInput: draw });
+    const off = { left: 0, mid: 0.5, right: 1 };
+    const sum = (F, n, o) => { const dx = (F.b - F.a) / n; let s = 0; for (let i = 0; i < n; i++) s += F.f(F.a + (i + o) * dx) * dx; return s; };
+    function draw() {
+      const F = FN[sel.value], n = N.value, o = off[meth.value];
+      p.x = [F.a, F.b]; p.y = F.y; p.clear().axes({ yAxis: false });
+      const dx = (F.b - F.a) / n, g = p.g; g.save();
+      for (let i = 0; i < n; i++) {
+        const y = F.f(F.a + (i + o) * dx), x0 = p.X(F.a + i * dx), w = p.X(F.a + dx) - p.X(F.a) - (n < 80 ? 1 : 0);
+        g.fillStyle = y >= 0 ? C.pos : C.neg; g.globalAlpha = 0.55; g.fillRect(x0, Math.min(p.Y(y), p.Y(0)), Math.max(0.5, w), Math.abs(p.Y(0) - p.Y(y)));
+      }
+      g.restore();
+      const xs = [], ys = []; for (let i = 0; i <= 300; i++) { const x = F.a + (F.b - F.a) * i / 300; xs.push(x); ys.push(F.f(x)); }
+      p.line(xs, ys, C.signal, 2.2);
+      const s = sum(F, n, o);
+      document.getElementById("rm-s").textContent = s.toFixed(8);
+      document.getElementById("rm-x").textContent = F.I.toFixed(8);
+      document.getElementById("rm-e").textContent = fmtE(Math.abs(s - F.I));
+      pe.clear();
+      for (const v of [0, -4, -8]) pe.text("10" + sup(v), 28, pe.Y(v), { px: true, color: C.scopeDim, align: "right", base: "middle", size: 10 });
+      for (const v of [0, 1, 2, 3]) pe.text(String(Math.pow(10, v)), v, -10, { color: C.scopeDim, align: "center", base: "top", size: 10, dy: 4 });
+      for (const [m, col] of [["left", C.neg], ["mid", C.pos]]) {
+        const lx = [], ly = [];
+        for (let k = 0; k <= 60; k++) { const nn = Math.round(Math.pow(10, 3 * k / 60)); const e = Math.abs(sum(F, nn, off[m]) - F.I); lx.push(Math.log10(nn)); ly.push(Math.max(-10, Math.log10(Math.max(e, 1e-12)))); }
+        pe.line(lx, ly, col, 1.8);
+      }
+      pe.dot(Math.log10(n), Math.max(-10, Math.log10(Math.max(Math.abs(s - F.I), 1e-12))), 4, C.scopeInk);
+    }
+    sel.addEventListener("change", draw); meth.addEventListener("change", draw); draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 2. the fundamental theorem
+  (function ftc() {
+    const f = (x) => Math.sin(1.4 * x) + 0.35, F = (x) => (1 - Math.cos(1.4 * x)) / 1.4 + 0.35 * x;
+    const pf = new Plot(document.getElementById("ft-f"), { x: [0, 7], y: [-0.8, 1.5], pad: { l: 8, r: 8, t: 6, b: 6 } });
+    const pa = new Plot(document.getElementById("ft-a"), { x: [0, 7], y: [-0.2, 4.2], pad: { l: 8, r: 8, t: 6, b: 6 } });
+    const X = slider("ft-x", { map: (v) => 7 * v / 1000, fmt: (v) => v.toFixed(2), onInput: draw });
+    function draw() {
+      const x0 = X.value;
+      pf.clear().axes({ yAxis: false }); const g = pf.g;
+      g.save(); g.globalAlpha = 0.45;
+      for (let i = 0; i < 400; i++) { const a = x0 * i / 400, b = x0 * (i + 1) / 400, y = f(0.5 * (a + b)); g.fillStyle = y >= 0 ? C.pos : C.neg; g.fillRect(pf.X(a), Math.min(pf.Y(y), pf.Y(0)), pf.X(b) - pf.X(a) + 0.5, Math.abs(pf.Y(0) - pf.Y(y))); }
+      g.restore();
+      const xs = [], ys = [], As = []; for (let i = 0; i <= 300; i++) { const x = 7 * i / 300; xs.push(x); ys.push(f(x)); As.push(F(x)); }
+      pf.line(xs, ys, C.signal, 2.2); pf.vline(x0, C.scopeDim, [3, 3], 1);
+      pa.clear().axes({ yAxis: false }); pa.line(xs, As, C.scopeDim, 1.4);
+      const k = xs.findIndex((x) => x > x0); pa.line(xs.slice(0, k < 0 ? xs.length : k), As.slice(0, k < 0 ? As.length : k), C.signal, 2.4);
+      const m = f(x0), w = 0.9; pa.line([x0 - w, x0 + w], [F(x0) - m * w, F(x0) + m * w], C.probe, 1.8); pa.dot(x0, F(x0), 4, C.probe);
+      const h = 1e-5;
+      document.getElementById("ft-A").textContent = F(x0).toFixed(4);
+      document.getElementById("ft-s").textContent = ((F(x0 + h) - F(x0)) / h).toFixed(4);
+      document.getElementById("ft-v").textContent = m.toFixed(4);
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 3. a day of electricity
+  (function energy() {
+    const p = new Plot(document.getElementById("en-plot"), { x: [0, 24], y: [0, 10], pad: { l: 30, r: 8, t: 8, b: 22 } });
+    const ids = ["en-k", "en-o", "en-h", "en-ac"].map((i) => document.getElementById(i));
+    const EV = slider("en-ev", { map: (v) => +v, fmt: (v) => v === 0 ? "none" : v + " h from 23:00", onInput: draw });
+    ids.forEach((el) => el.addEventListener("change", draw));
+    const bump = (t, c, w, h) => h * Math.exp(-0.5 * ((t - c) / w) ** 2);
+    function power(t) {
+      let P = 0.25 + bump(t, 7.4, 0.6, 0.9) + bump(t, 13, 1.2, 0.3) + bump(t, 19.3, 1.4, 1.2) + bump(t, 21.5, 0.8, 0.5);
+      if (ids[0].checked && Math.abs(t - 7.1) < 0.05) P += 2.0;
+      if (ids[1].checked && t >= 18 && t < 19) P += 2.4;
+      if (ids[2].checked && t >= 18 && t < 23) P += 1.5;
+      if (ids[3].checked && t >= 13 && t < 17) P += 1.2;
+      const ev = EV.value; if (ev > 0) { const tt = (t - 23 + 24) % 24; if (tt < ev) P += 7; }
+      return P;
+    }
+    function draw() {
+      const n = 4800, dt = 24 / n, xs = [], ys = []; let E = 0;
+      for (let i = 0; i <= n; i++) { const t = i * dt, y = power(t); xs.push(t); ys.push(y); if (i) E += 0.5 * (y + ys[i - 1]) * dt; }
+      p.y = [0, Math.max(4, Math.max(...ys) * 1.1)];
+      p.clear().axes({ xTicks: [0, 6, 12, 18, 24].map((v) => [v, (v % 24) + ":00"]), yAxis: false });
+      for (const v of [0, 2, 4, 6, 8]) if (v < p.y[1]) p.text(v + " kW", 28, p.Y(v), { px: true, color: C.scopeDim, align: "right", base: "middle", size: 10 });
+      p.area(xs, ys, C.signal, 0.3, 0); p.line(xs, ys, C.signal, 1.6);
+      document.getElementById("en-e").textContent = E.toFixed(1);
+      document.getElementById("en-ks").textContent = ids[0].checked ? (0.2 / E * 100).toFixed(1) + "%" : "kettle off";
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 4. rainfall probability as area
+  (function rain() {
+    const p = new Plot(document.getElementById("rn-plot"), { x: [0, 400], y: [0, 1], pad: { l: 8, r: 8, t: 8, b: 22 } });
+    const M = slider("rn-m", { map: (v) => +v, fmt: (v) => v + " mm", onInput: draw });
+    const K = slider("rn-k", { map: (v) => v / 10, fmt: (v) => v.toFixed(1), onInput: draw });
+    const LO = slider("rn-lo", { map: (v) => +v, fmt: (v) => v + " mm", onInput: draw });
+    const HI = slider("rn-hi", { map: (v) => +v, fmt: (v) => v + " mm", onInput: draw });
+    const DRY = slider("rn-d", { map: (v) => +v, fmt: (v) => v + " mm", onInput: draw });
+    function lgamma(z) { const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+      if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgamma(1 - z); z -= 1; let x = c[0]; for (let i = 1; i < g + 2; i++) x += c[i] / (z + i); const t = z + g + 0.5; return 0.5 * Math.log(TAU) + (z + 0.5) * Math.log(t) - t + Math.log(x); }
+    function draw() {
+      const k = K.value, th = M.value / k, lg = lgamma(k);
+      const pdf = (r) => r <= 0 ? (k < 1 ? Infinity : k === 1 ? 1 / th : 0) : Math.exp((k - 1) * Math.log(r) - r / th - lg - k * Math.log(th));
+      const integ = (a, b) => { if (b <= a) return 0; const n = 4000, h = (b - a) / n; let s = 0; for (let i = 0; i < n; i++) s += pdf(a + (i + 0.5) * h) * h; return s; };
+      const xs = [], ys = []; for (let i = 1; i <= 800; i++) { const r = 400 * i / 800; xs.push(r); ys.push(pdf(r)); }
+      const top = Math.min(Math.max(...ys.slice(4)) * 1.15, 0.05); p.y = [0, top];
+      p.clear().axes({ xTicks: [0, 100, 200, 300, 400].map((v) => [v, v + " mm"]), yAxis: false });
+      const lo = Math.min(LO.value, HI.value), hi = Math.max(LO.value, HI.value), dry = DRY.value;
+      const sh = (a, b, col, al) => { const sx = [], sy = []; for (let i = 0; i <= 200; i++) { const r = a + (b - a) * i / 200; sx.push(Math.max(r, 0.01)); sy.push(Math.min(pdf(Math.max(r, 0.01)), top)); } p.area(sx, sy, col, al, 0); };
+      if (dry > 0) sh(0, dry, C.neg, 0.5);
+      if (hi > lo) sh(lo, hi, C.signal, 0.45);
+      p.line(xs, ys.map((y) => Math.min(y, top)), C.probe, 2.2);
+      document.getElementById("rn-p").textContent = (integ(lo, hi) * 100).toFixed(1) + "%";
+      document.getElementById("rn-pd").textContent = (integ(0, dry) * 100).toFixed(1) + "%";
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 5. growing degree-days
+  (function gdd() {
+    const p = new Plot(document.getElementById("gd-plot"), { x: [0, 200], y: [-6, 36], pad: { l: 30, r: 8, t: 8, b: 22 } });
+    const Wm = slider("gd-w", { map: (v) => v / 10, fmt: (v) => (v > 0 ? "+" : "") + v.toFixed(1) + " °C", onInput: draw });
+    const T = slider("gd-t", { map: (v) => +v, fmt: (v) => v + " °C·days", onInput: draw });
+    const base = document.getElementById("gd-b"); base.addEventListener("change", draw);
+    const day = (d) => 14 + 9 * Math.sin((d - 20) / 150 * Math.PI) + 2.5 * Math.sin(d * 0.9) * Math.sin(d * 0.23);
+    function draw() {
+      const w = Wm.value, b = +base.value, target = T.value;
+      const xs = [], ys = []; for (let d = 0; d <= 200; d++) { xs.push(d); ys.push(day(d) + w); }
+      let acc = 0, reached = -1;
+      p.clear().axes({ xTicks: [0, 50, 100, 150, 200].map((v) => [v, "day " + v]), zero: false, yAxis: false });
+      for (const v of [0, 10, 20, 30]) p.text(v + "°", 26, p.Y(v), { px: true, color: C.scopeDim, align: "right", base: "middle", size: 10 });
+      const g = p.g; g.save(); g.fillStyle = C.pos; g.globalAlpha = 0.5;
+      for (let d = 0; d < 200; d++) {
+        const add = Math.max(0, ys[d] - b);
+        if (reached < 0 && add > 0) g.fillRect(p.X(d), p.Y(ys[d]), p.X(d + 1) - p.X(d) + 0.4, p.Y(b) - p.Y(ys[d]));
+        acc += add; if (reached < 0 && acc >= target) reached = d;
+      }
+      g.restore();
+      p.hline(b, C.neg, [5, 4], 1.4);
+      p.line(xs, ys, C.signal, 2);
+      if (reached >= 0) p.vline(reached + 1, C.pos, [3, 3], 1.4);
+      const v = document.getElementById("gd-v");
+      v.textContent = reached >= 0 ? `The variety reaches ${target} °C·days on day ${reached + 1}.` : `Only ${Math.round(acc)} °C·days in 200 days: the target is never reached this season.`;
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 6. drift and correction
+  (function drift() {
+    const p = new Plot(document.getElementById("dr-plot"), { x: [0, 60], y: [0, 1], pad: { l: 40, r: 8, t: 8, b: 22 } });
+    const E = slider("dr-e", { map: logMap(0.0005, 0.2), fmt: (v) => v.toPrecision(2) + " m/s²", onInput: draw });
+    const Fx = slider("dr-f", { map: (v) => +v, fmt: (v) => v + " s", onInput: draw });
+    function draw() {
+      const eps = E.value, fi = Fx.value, xs = [], a = [], b = [];
+      for (let i = 0; i <= 1200; i++) { const t = 0.05 * i; xs.push(t); a.push(0.5 * eps * t * t); const tl = t % fi; b.push(0.5 * eps * tl * tl); }
+      const top = 0.5 * eps * 60 * 60 * 1.08; p.y = [0, top];
+      p.clear().axes({ xTicks: [0, 15, 30, 45, 60].map((v) => [v, v + " s"]), yAxis: false });
+      for (const v of [0, top / 2, top]) p.text(v < 10 ? v.toFixed(2) + " m" : Math.round(v) + " m", 36, p.Y(v), { px: true, color: C.scopeDim, align: "right", base: "middle", size: 10 });
+      p.line(xs, a, C.neg, 2); p.line(xs, b, C.signal, 2);
+      const fmt = (m) => m < 1 ? (m * 100).toFixed(0) + " cm" : m < 1000 ? m.toFixed(1) + " m" : (m / 1000).toFixed(2) + " km";
+      document.getElementById("dr-60").textContent = fmt(0.5 * eps * 3600);
+      document.getElementById("dr-w").textContent = fmt(0.5 * eps * fi * fi);
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 7. a PID thermostat
+  (function pid() {
+    const p = new Plot(document.getElementById("pd-plot"), { x: [0, 12], y: [10, 25], pad: { l: 30, r: 8, t: 8, b: 22 } });
+    const KP = slider("pd-p", { map: (v) => v / 10, fmt: (v) => v.toFixed(1), onInput: draw });
+    const KI = slider("pd-i", { map: (v) => v / 10, fmt: (v) => v.toFixed(1), onInput: draw });
+    const KD = slider("pd-d", { map: (v) => v / 10, fmt: (v) => v.toFixed(1), onInput: draw });
+    const win = document.getElementById("pd-w"); win.addEventListener("change", draw);
+    function sim(kp, ki, kd) {
+      const dt = 0.005, n = 12 / dt, target = 21, out = 5, umax = 30; let T = 12, I = 0, ePrev = target - T; const ts = [0], Ts = [T];
+      for (let i = 1; i <= n; i++) {
+        const t = i * dt, k = win.checked && t >= 6 ? 1.0 : 0.5, e = target - T, de = (e - ePrev) / dt; ePrev = e;
+        let u = kp * e + ki * I + kd * de;
+        if ((u > 0 && u < umax) || (u <= 0 && e > 0) || (u >= umax && e < 0)) I += e * dt;   // anti-windup
+        u = Math.min(Math.max(u, 0), umax);
+        T += dt * (u - k * (T - out));
+        if (i % 4 === 0) { ts.push(t); Ts.push(T); }
+      }
+      return [ts, Ts];
+    }
+    function draw() {
+      const [ts, Ts] = sim(KP.value, KI.value, KD.value);
+      p.clear().axes({ xTicks: [0, 3, 6, 9, 12].map((v) => [v, v + " h"]), zero: false, yAxis: false });
+      for (const v of [12, 16, 21, 25]) p.text(v + "°", 26, p.Y(v), { px: true, color: C.scopeDim, align: "right", base: "middle", size: 10 });
+      p.hline(21, C.scopeInk, [5, 4], 1.2); if (win.checked) p.vline(6, C.neg, [3, 3], 1.2);
+      p.line(ts, Ts.map((y) => Math.max(10, Math.min(25, y))), KI.value > 0 ? C.pos : C.neg, 2.2);
+      document.getElementById("pd-e").textContent = (21 - Ts[Ts.length - 1]).toFixed(2) + " °C";
+      document.getElementById("pd-m").textContent = Math.max(...Ts).toFixed(2) + " °C";
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 8. Monte Carlo lighting
+  (function mc() {
+    const W = 240, H = 135, cv = document.getElementById("mc-img"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), img = g.createImageData(W, H);
+    const NS = slider("mc-n", { map: (v) => Math.pow(2, v), fmt: (v) => String(v), onInput: draw });
+    const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const cam = [0, 0.95, 2.2], fwd = norm([0 - cam[0], 0.42 - cam[1], 0 - cam[2]]), right = norm(cross(fwd, [0, 1, 0])), up = cross(right, fwd);
+    const Cs = [0, 0.55, 0], R = 0.55;
+    // first hits (fixed per pixel)
+    const hits = [];
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const u = (i + 0.5) / W * 2 - 1, v = 1 - (j + 0.5) / H * 2;
+      const d = norm([0, 1, 2].map((k) => fwd[k] + 0.75 * (u * right[k] + v * up[k] * H / W)));
+      const oc = [cam[0] - Cs[0], cam[1] - Cs[1], cam[2] - Cs[2]], b = d[0] * oc[0] + d[1] * oc[1] + d[2] * oc[2], c = oc[0] ** 2 + oc[1] ** 2 + oc[2] ** 2 - R * R, disc = b * b - c;
+      const ts = disc > 0 ? -b - Math.sqrt(disc) : Infinity, tp = d[1] < -1e-6 ? -cam[1] / d[1] : Infinity;
+      if (!isFinite(Math.min(ts, tp))) { hits.push(null); continue; }
+      const sphere = ts < tp, t = Math.min(ts, tp), p = [cam[0] + d[0] * t, cam[1] + d[1] * t, cam[2] + d[2] * t];
+      const n = sphere ? [(p[0] - Cs[0]) / R, (p[1] - Cs[1]) / R, (p[2] - Cs[2]) / R] : [0, 1, 0];
+      const a = Math.abs(n[0]) > 0.9 ? [0, 0, 1] : [1, 0, 0], t1 = norm(cross(a, n)), t2 = cross(n, t1);
+      hits.push({ sphere, p, n, t1, t2 });
+    }
+    function shade(N, seed) {
+      const r = rng(seed), out = new Float32Array(W * H);
+      for (let k = 0; k < hits.length; k++) {
+        const h = hits[k]; if (!h) { out[k] = -1; continue; }
+        let vis = 0;
+        for (let s = 0; s < N; s++) {
+          const r1 = r(), r2 = r(), phi = TAU * r1, sr = Math.sqrt(r2), lx = sr * Math.cos(phi), ly = Math.sqrt(1 - r2), lz = sr * Math.sin(phi);
+          const w = [0, 1, 2].map((q) => lx * h.t1[q] + ly * h.n[q] + lz * h.t2[q]);
+          if (h.sphere) { if (w[1] >= 0) vis++; continue; }
+          const o = [h.p[0] - Cs[0], h.p[1] + 1e-4 - Cs[1], h.p[2] - Cs[2]], b = w[0] * o[0] + w[1] * o[1] + w[2] * o[2], c = o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - R * R, disc = b * b - c;
+          if (!(disc > 0 && -b - Math.sqrt(disc) > 1e-4)) vis++;
+        }
+        out[k] = 0.85 * vis / N;
+      }
+      return out;
+    }
+    let ref = null;
+    function draw() {
+      const N = NS.value, s = shade(N, 1000 + N);
+      if (!ref) ref = shade(1024, 7);
+      let se = 0, cnt = 0;
+      for (let k = 0; k < s.length; k++) {
+        const v = s[k] < 0 ? 0.92 : s[k], c = Math.round(255 * Math.pow(Math.min(1, v), 1 / 2.2));
+        img.data[4 * k] = img.data[4 * k + 1] = img.data[4 * k + 2] = c; img.data[4 * k + 3] = 255;
+        if (s[k] >= 0) { se += (s[k] - ref[k]) ** 2; cnt++; }
+      }
+      g.putImageData(img, 0, 0);
+      const rms = Math.sqrt(se / cnt);
+      document.getElementById("mc-e").textContent = rms.toFixed(4);
+      if (!draw.base) draw.base = { N, rms };
+      document.getElementById("mc-p").textContent = (draw.base.rms * Math.sqrt(draw.base.N / N)).toFixed(4);
+    }
+    let started = false;
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && !started) { started = true; draw(); } }).observe(cv);
+  })();
+})();
+</script>
+</body>
+</html>
