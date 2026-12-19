@@ -1,7 +1,7 @@
 """
 Lesson 6 · Why Forecasts Run Out: chaos, the butterfly effect and the limits of weather prediction.
 
-  W1  a forecast is the start of every crop advisory; why does it run out?
+  W1  farm decisions sit at different distances ahead; day-by-day forecasts reach only ~2 weeks; why?
   W2  a forecast model is a dynamical system: a state, a rule dx/dt = f(x), and steps forward in time
   W3  Lorenz's three equations and the attractor they trace
   W4  the butterfly effect: two runs a millionth apart; the gap grows like e^(lambda t)
@@ -54,22 +54,45 @@ def trace(ax, pts, color, width=1.6, opacity=1.0):
 class W1_Forecasts(ReadingScene):
     def construct(self):
         self.chapter_card("Why Forecasts Run Out", "Chaos and the limits of prediction", hold=1.2)
-        days = VGroup()
-        for d in range(1, 16):
-            box = RoundedRectangle(width=0.66, height=0.9, corner_radius=0.08)
-            conf = max(0.0, 1.0 - max(0, d - 3) / 11.0)
-            box.set_fill(BLUE_C, 0.12 + 0.7 * conf).set_stroke(GRID, 1.5)
-            days.add(VGroup(box, txt(str(d), 20, INK if conf > 0.3 else MUTED).move_to(box)))
-        days.arrange(RIGHT, buff=0.1).move_to(1.2 * UP)
-        dl = txt("days ahead", 20, MUTED).next_to(days, DOWN, buff=0.2)
-        self.caption_during("A farmer deciding when to sow, spray or irrigate is really asking a forecast a question.",
-                            LaggedStartMap(FadeIn, days, lag_ratio=0.05), FadeIn(dl), run_time=1.6)
-        card = source_card("India Meteorological Department", "District and block forecasts behind farm advisories look 5 days ahead").move_to(1.0 * DOWN)
-        self.caption_during("In India, the district forecasts behind farm advisories look five days ahead.", FadeIn(card), run_time=1.0)
-        self.caption("Supercomputers run the physics of the whole atmosphere. So why not thirty days? Or a whole season?")
-        q = txt("The answer is chaos, and it's built into the equations themselves.", 30, ACCENT).move_to(2.6 * DOWN)
-        self.caption_during("The answer isn't a lack of computing power.", FadeIn(q), run_time=1.0)
-        self.end_scene(days, dl, card, q)
+        W, X0 = 11.6, -6.3
+        D_MAX = 120.0
+        X = lambda d: X0 + W * np.log10(1 + d) / np.log10(1 + D_MAX)     # noqa: E731  (log-like "days ahead" axis)
+        Y_AX = -0.35
+        axis = Arrow([X0, Y_AX, 0], [X0 + W + 0.25, Y_AX, 0], buff=0, stroke_width=3).set_color(GRID)
+        ticks = VGroup()
+        for d, lab in ((1, "1 day"), (3, "3 days"), (7, "1 week"), (14, "2 weeks"), (30, "1 month"), (90, "3 months")):
+            ticks.add(VGroup(Line([X(d), Y_AX - 0.08, 0], [X(d), Y_AX + 0.08, 0]).set_stroke(GRID, 2),
+                             txt(lab, 16, MUTED).move_to([X(d), Y_AX - 0.32, 0])))
+        al = txt("how far ahead", 18, MUTED).next_to(axis, RIGHT, buff=0.1).shift(0.3 * DOWN)
+        decisions = VGroup()
+        for d, top, sub, y in ((0.4, "today", "spray or wait?", 1.95), (4, "this week", "irrigate? harvest?", 1.0),
+                               (21, "in a few weeks", "when to sow?", 1.95), (90, "this season", "which crop?", 1.0)):
+            stem = DashedLine([X(d), Y_AX + 0.1, 0], [X(d), y - 0.35, 0], dash_length=0.06).set_stroke(GREY_B, 1.2)
+            lab = VGroup(txt(top, 22, INK), txt(sub, 20, SIGNAL_COLOR)).arrange(DOWN, buff=0.06).move_to([X(d), y, 0])
+            decisions.add(VGroup(stem, lab))
+        self.caption_during("Farmers everywhere plan around the weather, and their decisions sit at different distances.",
+                            GrowArrow(axis), FadeIn(ticks), FadeIn(al), run_time=1.2)
+        self.caption_during("Spray or wait is about today. Irrigate or harvest, this week. When to sow, weeks ahead. Which crop, a season.",
+                            LaggedStartMap(FadeIn, decisions, shift=0.15 * DOWN, lag_ratio=0.5), run_time=3.0)
+        Y_B = -1.35
+        band = Rectangle(width=X(10) - X0, height=0.42).set_fill(BLUE_C, 0.75).set_stroke(width=0).move_to([X0, Y_B, 0], aligned_edge=LEFT)
+        fade = Rectangle(width=X(14) - X(10), height=0.42).set_stroke(width=0).move_to([X(10), Y_B, 0], aligned_edge=LEFT)
+        fade.set_fill(color=[BLUE_C, BG_COLOR], opacity=0.75)
+        bl = txt("day-by-day forecast", 18, INK).move_to([(X0 + X(10)) / 2, Y_B, 0])
+        self.caption_during("Day-by-day forecasts help with the first of these. Today they stay useful for about ten days.",
+                            GrowFromEdge(band, LEFT), FadeIn(fade), FadeIn(bl), run_time=1.4)
+        wall = Line([X(14), Y_B - 0.45, 0], [X(14), Y_AX + 0.1, 0]).set_stroke(BAD_COLOR, 4)
+        wl = txt("about 2 weeks: the ceiling", 18, BAD_COLOR).next_to([X(14), Y_B, 0], RIGHT, buff=0.15)
+        self.caption_during("Beyond about two weeks, no forecast can say what a particular day will bring.",
+                            ShowCreation(wall), FadeIn(wl), run_time=1.0)
+        self.caption("That isn't for lack of data or computing power. The atmosphere itself is chaotic.")
+        self.caption("Tiny uncertainties in today's weather grow until they swamp the forecast. This lesson shows how fast, and why.")
+        odds = Rectangle(width=X(D_MAX) - X(10), height=0.42).set_stroke(SIGNAL_COLOR, 2).set_fill(SIGNAL_COLOR, 0.12)
+        odds.move_to([X(10), Y_B - 0.75, 0], aligned_edge=LEFT)
+        ol = txt("odds, not dates: probabilities and seasonal outlooks", 18, SIGNAL_COLOR).move_to(odds)
+        self.caption_during("It also shows what forecasters still offer past the ceiling: odds for the weeks and the season ahead.",
+                            FadeIn(odds), FadeIn(ol), run_time=1.2)
+        self.end_scene(axis, ticks, al, decisions, band, fade, bl, wall, wl, odds, ol)
 
 
 # ===========================================================================
@@ -228,6 +251,7 @@ class W6_Ensembles(ReadingScene):
         ax = make_axes((0, 20), (-22, 22), 11.0, 2.8).move_to(1.25 * UP)
         lab = VGroup(txt("left lobe", 18, MUTED).next_to(ax.c2p(0, -14), LEFT, buff=0.1),
                      txt("right lobe", 18, MUTED).next_to(ax.c2p(0, 14), LEFT, buff=0.1))
+        toy = txt("a toy stand-in: call the right lobe \"rain\"", 18, SIGNAL_COLOR).next_to(ax, UP, buff=0.1).align_to(ax, RIGHT)
         mid = DashedLine(ax.c2p(0, 0), ax.c2p(20, 0), dash_length=0.08).set_stroke(GREY_B, 1)
         idx = np.arange(0, ens.shape[0], 5)
         T_END = ts[idx[-1]]
@@ -246,7 +270,7 @@ class W6_Ensembles(ReadingScene):
             pshow.pointwise_become_partial(pfull, 0, a)
         shows.add_updater(reveal)
         sp, pcm = shows, pshow
-        pl = txt("share of runs in the right lobe", 18, SIGNAL_COLOR).next_to(pax, UP, buff=0.08).align_to(pax, LEFT)
+        pl = txt("share of runs in the right lobe (\"chance of rain\")", 18, SIGNAL_COLOR).next_to(pax, UP, buff=0.08).align_to(pax, LEFT)
         pt = VGroup(*[txt(s, 16, MUTED).next_to(pax.c2p(0, v), LEFT, buff=0.08) for v, s in ((0, "0%"), (0.5, "50%"), (1, "100%"))])
         half = DashedLine(pax.c2p(0, 0.5), pax.c2p(20, 0.5), dash_length=0.08).set_stroke(GREY_B, 1)
         self.add(ax, lab, mid, sp, pax, pl, pt, half, pcm)
@@ -261,9 +285,10 @@ class W6_Ensembles(ReadingScene):
         sp.clear_updaters()
         card = source_card("Bauer, Thorpe & Brunet 2015", "ECMWF runs a 50-member ensemble out to 15 days and beyond").move_to(3.3 * UP)
         self.play(FadeIn(card), run_time=0.5)
-        self.caption("This is where '70% chance of rain on day 4' comes from: 35 of 50 runs said so.")
+        self.caption_during("Lorenz's model has no rain, so treat the right lobe as a stand-in for it.", FadeIn(toy), run_time=0.8)
+        self.caption("A real ensemble works the same way: '70% chance of rain on day 4' means 35 of 50 runs brought rain.")
         self.caption("For an advisory, a probability is what matters: spray today if rain is unlikely, wait if it is.")
-        self.end_scene(ax, lab, mid, sp, pax, pl, pt, half, pcm, card)
+        self.end_scene(ax, lab, toy, mid, sp, pax, pl, pt, half, pcm, card)
 
 
 # ===========================================================================
@@ -292,7 +317,8 @@ class W7_Climate(ReadingScene):
         self.caption_during("That's climate: the statistics of weather, set by the attractor, not by where you started.", FadeIn(ft), run_time=1.0)
         card = source_card("Bauer, Thorpe & Brunet 2015", "Slow parts of the system, like tropical sea temperatures in El Niño, are predictable 3–4 months ahead").move_to(2.3 * DOWN)
         self.play(FadeIn(card), run_time=0.5)
-        self.caption("Seasonal outlooks, such as for a monsoon, lean on slow parts like ocean temperatures. They give odds, not dates.")
+        self.caption("Seasonal outlooks lean on slow parts like ocean temperatures. They give odds for a growing season, not dates.")
+        self.caption("So a farmer can have dates for the next week or so, and odds beyond. Chaos draws the line between them.")
         self.end_scene(*axs, *paths, *heads, hax, hl, *curves, ft, card)
 
 

@@ -52,8 +52,9 @@
 <main>
 <section class="col">
   <h2>A forecast is a question about the future</h2>
-  <p class="aside">When I built crop-advisory models for Maharashtra's Department of Agriculture, every advisory leaned on a weather forecast. Should farmers sow now, spray today, or hold off irrigating because rain is coming? The models could only be as good as the forecast underneath them, and the forecast could only see a few days ahead. This lesson is about why.</p>
-  <p>In India, the forecasts behind farm advisories cover the <em>next five days</em>, district by district and block by block. Those advisories go out twice a week. Supercomputers run the full physics of the atmosphere, so why stop at five days, or at ten? Why not a month, or a whole season of day-by-day weather? The answer is not a shortage of computing power. It is a property of the equations themselves, called <em>chaos</em>.</p>
+  <p class="aside">When I built crop-advisory models for a government agriculture department, every advisory leaned on a weather forecast: rainfall, wind, humidity. The models could only be as good as the forecast underneath them. This lesson is about how far ahead that forecast can see, and why it can't see further.</p>
+  <p>Farmers everywhere plan around the weather, and their decisions sit at different distances ahead. Whether to spray a crop is a question about today and tomorrow, because rain soon after spraying washes it off. Whether to irrigate or bring in a harvest is a question about this week. When to sow is a question about the next few weeks, and which crop to plant is a question about the whole season.</p>
+  <p>Day-by-day forecasts serve the near end of that list well. Today they stay useful for about ten days, and Section 4 shows they can never reach much past two weeks. That ceiling isn't set by a shortage of computers or data. It is set by the atmosphere itself, which is <em>chaotic</em>: tiny uncertainties in today's weather grow until they swamp the forecast. The chaos is in the weather, not in the forecast. Past the ceiling, forecasters switch from dates to odds, and Sections 5 and 6 show how they do it.</p>
 </section>
 
 <section class="col">
@@ -163,10 +164,11 @@
 
 <section class="col">
   <h2>5. Ensembles: chaos turned into probabilities</h2>
-  <p>We can never measure the starting state exactly, so forecasting centres stopped pretending to. They run the model many times, each from a start nudged within the measurement error, and read the spread. The European centre runs 50 of these <em>ensemble members</em> out to 15 days and beyond. If 35 of 50 runs bring rain to a district on day 4, the forecast says 70%:</p>
+  <p>We can never measure the starting state exactly, so forecasting centres stopped pretending to. They run the model many times, each from a start nudged within the measurement error, and read the spread. The European centre runs 50 of these <em>ensemble members</em> out to 15 days and beyond. If 35 of 50 runs bring rain to a place on day 4, the forecast says 70%:</p>
   <span class="texd">P(\text{rain on day } d) \approx \frac{\#\{\text{members with rain on day } d\}}{N}</span>
   <p>At first the members agree and the probability is close to 0% or 100%. As chaos pulls them apart, it drifts towards the <em>climatological</em> value, how often it rains on that date in an average year. Once it gets there, the forecast knows nothing a calendar doesn't.</p>
-  <p>For an advisory, the probability is what matters. Spraying a pesticide just before heavy rain wastes it, and sowing into a dry spell wastes seed. A crop model fed a single forecast can't tell a sure thing from a coin toss. Fed the ensemble's probability, it can say "spray today" when rain is unlikely and "wait" when it isn't. Beyond the horizon, the honest answer is climatology.</p>
+  <p>For a farm decision, the probability is what matters. Spraying a pesticide just before heavy rain wastes it, and sowing into a dry spell wastes seed. A crop model fed a single forecast can't tell a sure thing from a coin toss. Fed the ensemble's probability, it can say "spray today" when rain is unlikely and "wait" when it isn't. Beyond the horizon, the honest answer is climatology.</p>
+  <p>Lorenz's three equations have no rain in them, so the ensemble below uses a stand-in: a run counts as "rain" while it is in the right lobe of the attractor. The numbers are a toy, but the way the probability is built and the way it fades are the same as in a real ensemble.</p>
   <details class="derive">
     <summary>Why 50 members, and not 5?</summary>
     <p>Estimating a probability <span class="tex">p</span> from <span class="tex">N</span> runs is like estimating a coin's bias from <span class="tex">N</span> tosses. The estimate's standard error is</p>
@@ -177,7 +179,7 @@
 
 <figure class="inst" id="w-ens">
   <div class="scope">
-    <p class="plot-label"><b>Ensemble members</b>: x over time. Above the dashed line, a run is in the right lobe of the attractor (call it "rain").</p>
+    <p class="plot-label"><b>Ensemble members</b>: x over time. Above the dashed line, a run is in the right lobe of the attractor, this toy model's stand-in for "rain".</p>
     <canvas id="en-sp" style="height:200px"></canvas>
     <p class="plot-label"><b>The forecast probability</b> of "rain", with the climatological rate (dashed)</p>
     <canvas id="en-p" style="height:130px"></canvas>
@@ -198,7 +200,7 @@
 <section class="col">
   <h2>6. Weather versus climate</h2>
   <p>If the path is unpredictable, how can anyone talk about next season? Because chaos scrambles <em>where</em> the system is, not <em>what it does on average</em>. Start Lorenz's system from two completely different states and their histories soon have nothing in common. But the share of time each spends at each value, in each lobe, at each height, comes out the same, because it is set by the attractor and not by the start. Weather is the path. Climate is the attractor's statistics.</p>
-  <p>Seasonal outlooks, such as the monsoon forecast that sets the tone for a kharif season, work at that level. They lean on slow parts of the Earth system, above all ocean temperatures, which can tilt the odds months ahead: the tropical sea-surface patterns of El Niño can be predicted three to four months in advance. Such outlooks give odds ("an above-normal season is more likely"), never the date of the first rain.</p>
+  <p>Seasonal outlooks, the kind that tell a farmer whether the coming growing season is likely to be wetter or drier than usual, work at that level. They answer the "which crop?" question. They lean on slow parts of the Earth system, above all ocean temperatures, which can tilt the odds months ahead: the tropical sea-surface patterns of El Niño can be predicted three to four months in advance. Such outlooks give odds ("an above-normal season is more likely"), never the date of the first rain.</p>
 </section>
 
 <section class="col">
@@ -252,7 +254,6 @@
     <li>Zhang, F., Sun, Y. Q., Magnusson, L., Buizza, R., Lin, S.-J., Chen, J.-H. &amp; Emanuel, K. (2019). What is the predictability limit of midlatitude weather? <em>Journal of the Atmospheric Sciences</em> 76, 1077–1091. <a href="https://doi.org/10.1175/JAS-D-18-0269.1">doi:10.1175/JAS-D-18-0269.1</a></li>
     <li>Bauer, P., Thorpe, A. &amp; Brunet, G. (2015). The quiet revolution of numerical weather prediction. <em>Nature</em> 525, 47–55. <a href="https://doi.org/10.1038/nature14956">doi:10.1038/nature14956</a></li>
     <li>May, R. M. (1976). Simple mathematical models with very complicated dynamics. <em>Nature</em> 261, 459–467. <a href="https://doi.org/10.1038/261459a0">doi:10.1038/261459a0</a></li>
-    <li>India Meteorological Department / Ministry of Earth Sciences: Gramin Krishi Mausam Sewa, weather-based agromet advisory services (5-day district and block forecasts; advisories every Tuesday and Friday). <a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2223075">pib.gov.in</a></li>
   </ol>
 </section>
 </main>

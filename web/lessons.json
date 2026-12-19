@@ -90,7 +90,7 @@
           "number": 6,
           "title": "Why Forecasts Run Out",
           "summary": "Chaos from scratch: the Lorenz equations, the butterfly effect, Lyapunov exponents and the two-week limit on weather forecasts; how ensembles turn chaos into probabilities for decisions like when to sow or spray; and May's one-line insect model.",
-          "includes": "5-minute video · two forecasts a millionth apart · a forecast-horizon calculator · an ensemble forecast with a crop advisory · the logistic map and its bifurcation diagram · derivations of every equation",
+          "includes": "6-minute video · two forecasts a millionth apart · a forecast-horizon calculator · an ensemble forecast with a crop advisory · the logistic map and its bifurcation diagram · derivations of every equation",
           "video_file": "lesson-6-forecasts.mp4",
           "video_source": "media/why_forecasts_run_out/high/why_forecasts_run_out_full.mp4"
         },

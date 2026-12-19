@@ -19,7 +19,7 @@ hook → intuition (pictures, no symbols) → the maths (colour-coded to the pic
 | `lessons/harmony/why_notes_clash.py` | Consonance and dissonance: beats, roughness, harmonicity | ① why a fifth sounds smooth and a minor second tense ② the Plomp–Levelt / Sethares roughness curve ③ the dissonance curve of real notes ④ equal temperament |
 | `lessons/topology/shape_of_data.py` | Topological data analysis: Euler characteristic, Rips complexes, boundary matrices, Betti numbers, persistent homology, cubical complexes and Betti curves of images | ① seeing the shape of a point cloud ② sensor coverage without GPS ③ loops in viral evolution ④ pockets for drug design |
 | `lessons/mood/what_music_does.py` | Spectral centroid, autocorrelation, wavelength, cents, binaural beats | ① brightness (and why distortion is bright) ② how apps find tempo ③ why bass is felt and leads the beat ④ dopamine and chills; metal and anger ⑤ myths: 432 Hz, 528 Hz, brainwave tuning, Mozart |
-| `lessons/chaos/why_forecasts_run_out.py` | Dynamical systems and chaos: the Lorenz equations, Lyapunov exponents, the forecast horizon, ensembles, the logistic map | ① why weather forecasts run out at about two weeks ② ensemble probabilities for farm advisories ③ weather versus climate ④ May's insect-population model |
+| `lessons/chaos/why_forecasts_run_out.py` | Dynamical systems and chaos: the Lorenz equations, Lyapunov exponents, the forecast horizon, ensembles, the logistic map | ① why weather forecasts run out at about two weeks ② ensemble probabilities for farm decisions ③ weather versus climate ④ May's insect-population model |
 
 ## Scenes in Lesson 3 (Why Some Notes Clash)
 
@@ -49,7 +49,7 @@ maths in the browser.
 
 | Scene | What the viewer sees |
 |---|---|
-| `W1_Forecasts` | A 15-day strip of fading forecast confidence; the 5-day district forecasts behind India's farm advisories |
+| `W1_Forecasts` | Farm decisions at different distances ahead (spray, irrigate, sow, choose a crop) against the ~2-week ceiling of day-by-day forecasts |
 | `W2_Stepping` | A weather model as a dynamical system: state, dx/dt = f(x), Euler steps along a flow |
 | `W3_Lorenz` | Lorenz's three equations and the attractor traced point by point |
 | `W4_Butterfly` | Two runs 10⁻⁶ apart, together then apart; the log of the gap climbing at slope λ ≈ 0.9 |

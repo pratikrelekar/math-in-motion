@@ -29,7 +29,7 @@ WEB = ROOT / "web"
 POSTER_T_HARMONY = 150        # seconds into Lesson 3: the roughness curves
 POSTER_T_MOOD = 109           # seconds into Lesson 4: the autocorrelation finding the tempo
 POSTER_T_SHAPE = 215          # seconds into Lesson 5: the barcode beside the filled complex
-POSTER_T_FORECASTS = 88       # seconds into Lesson 6: the Lorenz attractor fully traced
+POSTER_T_FORECASTS = 111.5       # seconds into Lesson 6: the Lorenz attractor fully traced
 
 
 def mp3_b64(samples, stereo=False):
