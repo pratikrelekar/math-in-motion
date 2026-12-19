@@ -66,7 +66,6 @@
         },
         {
           "slug": "curved-space",
-          "number": 6,
           "title": "Curved Space",
           "status": "soon",
           "summary": "Manifolds, geodesics and curvature: why GPS satellites must correct their clocks for curved spacetime, and how diffusion MRI traces nerve fibres through the brain.",
@@ -74,11 +73,42 @@
         },
         {
           "slug": "data-manifolds",
-          "number": 7,
           "title": "Data Lives on Manifolds",
           "status": "soon",
           "summary": "The manifold hypothesis behind UMAP and generative AI: why images and sounds sit on curved low-dimensional surfaces inside huge spaces.",
           "includes": "The manifold hypothesis · neighbourhood graphs · UMAP · latent spaces"
+        }
+      ]
+    },
+    {
+      "id": "chaos",
+      "title": "Dynamical Systems & Chaos",
+      "blurb": "The maths of things that change: why weather forecasts run out, how epidemics rise and fall, and what separates a healthy heartbeat from an erratic one.",
+      "lessons": [
+        {
+          "slug": "forecasts",
+          "number": 6,
+          "title": "Why Forecasts Run Out",
+          "summary": "Chaos from scratch: the Lorenz equations, the butterfly effect, Lyapunov exponents and the two-week limit on weather forecasts; how ensembles turn chaos into probabilities for decisions like when to sow or spray; and May's one-line insect model.",
+          "includes": "5-minute video · two forecasts a millionth apart · a forecast-horizon calculator · an ensemble forecast with a crop advisory · the logistic map and its bifurcation diagram · derivations of every equation",
+          "video_file": "lesson-6-forecasts.mp4",
+          "video_source": "media/why_forecasts_run_out/high/why_forecasts_run_out_full.mp4"
+        },
+        {
+          "slug": "epidemics",
+          "number": 7,
+          "title": "How Epidemics Rise and Fall",
+          "status": "soon",
+          "summary": "The SIR model, R₀ and herd immunity: why outbreaks peak, why some die out, and how vaccination and contact rates reshape the curve.",
+          "includes": "SIR equations · R₀ and the epidemic threshold · herd immunity 1 − 1/R₀ · vaccination and distancing"
+        },
+        {
+          "slug": "rhythms",
+          "number": 8,
+          "title": "Rhythms of the Heart and Brain",
+          "status": "soon",
+          "summary": "Limit cycles and bifurcations: how a healthy heartbeat keeps time, and how arrhythmias and epileptic seizures emerge when the rhythm breaks.",
+          "includes": "Oscillators and limit cycles · excitable cells · bifurcations · from rhythm to chaos"
         }
       ]
     }

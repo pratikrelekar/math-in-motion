@@ -29,6 +29,7 @@ WEB = ROOT / "web"
 POSTER_T_HARMONY = 150        # seconds into Lesson 3: the roughness curves
 POSTER_T_MOOD = 109           # seconds into Lesson 4: the autocorrelation finding the tempo
 POSTER_T_SHAPE = 215          # seconds into Lesson 5: the barcode beside the filled complex
+POSTER_T_FORECASTS = 88       # seconds into Lesson 6: the Lorenz attractor fully traced
 
 
 def mp3_b64(samples, stereo=False):
@@ -65,7 +66,8 @@ def main():
                              ("metal", "maths_of_metal/high/maths_of_metal_full.mp4", 118),
                              ("harmony", "why_notes_clash/high/why_notes_clash_full.mp4", POSTER_T_HARMONY),
                              ("mood", "what_music_does/high/what_music_does_full.mp4", POSTER_T_MOOD),
-                             ("shape-of-data", "shape_of_data/high/shape_of_data_full.mp4", POSTER_T_SHAPE)):
+                             ("shape-of-data", "shape_of_data/high/shape_of_data_full.mp4", POSTER_T_SHAPE),
+                             ("forecasts", "why_forecasts_run_out/high/why_forecasts_run_out_full.mp4", POSTER_T_FORECASTS)):
         src = ROOT / "media" / video
         if src.exists():
             dst = WEB / lesson / "assets" / "poster.jpg"

@@ -83,7 +83,7 @@ def hub_main(reg: dict) -> str:
                     '<article class="feature mim-lesson mim-soon">'
                     '<div class="mim-thumb" aria-hidden="true"><span>In production</span></div>'
                     '<div>'
-                    f'<span class="meta">Lesson {les["number"]} · Coming soon</span>'
+                    f'<span class="meta">{"Lesson " + str(les["number"]) + " · " if les.get("number") else ""}Coming soon</span>'
                     f'<h3>{esc(les["title"])}</h3>'
                     f'<p>{esc(les["summary"])}</p>'
                     + (f'<p class="small-note">{esc(les["includes"])}</p>' if les.get("includes") else "") +

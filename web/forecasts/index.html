@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Forecasts Run Out · Math in Motion</title>
+<meta name="description" content="Chaos and weather prediction from scratch: dynamical systems, the Lorenz equations, the butterfly effect, Lyapunov exponents, the two-week forecast horizon, ensemble forecasts, climate, and the logistic map.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-serif-4@5/latin-600.css">
+<link rel="stylesheet" href="../shared/katex/katex.min.css">
+<link rel="stylesheet" href="../shared/mim.css">
+<style>
+  .tex, .texd { font-family: var(--serif); }
+  .texd { display: block; text-align: center; margin: 1.3rem 0; overflow-x: auto; overflow-y: hidden; font-size: 1.12rem; padding: 0.2rem 0; }
+  .derive { background: var(--paper-2); border-radius: var(--radius); padding: 0.4rem 1.1rem 0.6rem; margin: 1.4rem 0; }
+  .derive summary { cursor: pointer; font: 600 0.95rem/1.4 var(--sans); padding: 0.55rem 0; }
+  .derive[open] summary { margin-bottom: 0.2rem; }
+  .sources { font: 400 0.92rem/1.6 var(--sans); color: var(--ink-2); }
+  .sources li { margin-bottom: 0.35rem; }
+  .verdict { font: 600 1rem/1.4 var(--sans); }
+  .aside { border-left: 3px solid var(--signal); padding: 0.2rem 0 0.2rem 1rem; color: var(--ink-2); font-style: italic; }
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Lesson navigation">
+  <a href="../index.html">Math in Motion</a>
+  <a href="../shape-of-data/index.html">Previous lesson: The Shape of Data</a>
+</nav>
+
+<header class="hero">
+  <div class="wide">
+    <h1>Why Forecasts<br>Run Out</h1>
+    <p class="dek">Chaos, from scratch: why a weather model with perfect physics still loses track after about two weeks, how forecasters turn that into honest probabilities, and why a one-line equation about insects can be just as unpredictable.</p>
+    <canvas class="hero-wave" id="hero" aria-label="Two copies of the Lorenz system, started a hundred-thousandth apart, trace the butterfly-shaped attractor together and then separate."></canvas>
+    <p class="hero-hint">Two forecasts, started a hundred-thousandth apart. Watch how long they stay together. Click to restart them somewhere new.</p>
+  </div>
+</header>
+
+<figure class="video">
+  <video controls preload="metadata" playsinline poster="assets/poster.jpg">
+    <source src="videos/lesson-6-forecasts.mp4" type="video/mp4">
+  </video>
+  <figcaption>The video version, with the maths on screen. Below, every step with its derivation, and instruments you can play with.</figcaption>
+</figure>
+
+<main>
+<section class="col">
+  <h2>A forecast is a question about the future</h2>
+  <p class="aside">When I built crop-advisory models for Maharashtra's Department of Agriculture, every advisory leaned on a weather forecast. Should farmers sow now, spray today, or hold off irrigating because rain is coming? The models could only be as good as the forecast underneath them, and the forecast could only see a few days ahead. This lesson is about why.</p>
+  <p>In India, the forecasts behind farm advisories cover the <em>next five days</em>, district by district and block by block. Those advisories go out twice a week. Supercomputers run the full physics of the atmosphere, so why stop at five days, or at ten? Why not a month, or a whole season of day-by-day weather? The answer is not a shortage of computing power. It is a property of the equations themselves, called <em>chaos</em>.</p>
+</section>
+
+<section class="col">
+  <h2>1. A forecast is a dynamical system</h2>
+  <p>A weather model describes the atmosphere with a long list of numbers: temperature, wind, humidity and pressure at every point of a grid. Call the whole list the <em>state</em> <span class="tex">\mathbf{x}</span>. Physics supplies a rule <span class="tex">f</span> that says how fast each number is changing, given all the others:</p>
+  <span class="texd">\frac{d\mathbf{x}}{dt} = f(\mathbf{x})</span>
+  <p>A system like this, a state plus a rule for how it changes, is a <em>dynamical system</em>. To forecast, the computer starts from today's measured state and takes a small step in the direction <span class="tex">f</span> points, then asks again:</p>
+  <span class="texd">\mathbf{x}(t + \Delta t) \approx \mathbf{x}(t) + \Delta t\, f\big(\mathbf{x}(t)\big)</span>
+  <p>Repeat that tens of thousands of times and you have a forecast. Today's global models do it for about half a billion grid points per step.</p>
+  <details class="derive">
+    <summary>Better steps: Runge–Kutta</summary>
+    <p>The simple step above, Euler's method, assumes the direction stays the same for the whole step, so its error per unit of time shrinks only in proportion to <span class="tex">\Delta t</span>. The classic fourth-order Runge–Kutta method samples the direction four times within each step and averages them:</p>
+    <span class="texd">\mathbf{k}_1 = f(\mathbf{x}),\quad \mathbf{k}_2 = f\!\left(\mathbf{x} + \tfrac{\Delta t}{2}\mathbf{k}_1\right),\quad \mathbf{k}_3 = f\!\left(\mathbf{x} + \tfrac{\Delta t}{2}\mathbf{k}_2\right),\quad \mathbf{k}_4 = f(\mathbf{x} + \Delta t\,\mathbf{k}_3)</span>
+    <span class="texd">\mathbf{x}(t + \Delta t) \approx \mathbf{x}(t) + \frac{\Delta t}{6}\left(\mathbf{k}_1 + 2\mathbf{k}_2 + 2\mathbf{k}_3 + \mathbf{k}_4\right)</span>
+    <p>Its error shrinks like <span class="tex">\Delta t^4</span>: halve the step and the error falls sixteenfold. Every simulation on this page and in the video uses it. As you'll see, though, no stepping method can rescue a chaotic forecast. The problem is the starting point, not the steps.</p>
+  </details>
+</section>
+
+<section class="col">
+  <h2>2. Lorenz's three equations</h2>
+  <p>In 1963 the meteorologist Edward Lorenz cut a model of a fluid heated from below, the kind of convection that drives clouds and storms, down to just three numbers and three rules:</p>
+  <span class="texd">\frac{dx}{dt} = \sigma\,(y - x), \qquad \frac{dy}{dt} = x\,(\rho - z) - y, \qquad \frac{dz}{dt} = x\,y - \beta\, z</span>
+  <p>Here <span class="tex">x</span> measures how fast the convection rolls turn, and <span class="tex">y</span> and <span class="tex">z</span> measure how the temperature is out of balance. He used <span class="tex">\sigma = 10</span>, <span class="tex">\beta = 8/3</span> and <span class="tex">\rho = 28</span>. There is no randomness anywhere: every state fixes the next one exactly. Yet the solution loops around one centre, then the other, in an order that never repeats, while staying on a butterfly-shaped set called the <em>Lorenz attractor</em> (the hero picture above). Lorenz concluded that if the present is not known exactly, precise very-long-range forecasting is impossible.</p>
+  <details class="derive">
+    <summary>Why the solution never settles down</summary>
+    <p>The system has three <em>fixed points</em>, states where all three rates are zero: the origin, and two centres of rotation</p>
+    <span class="texd">C_\pm = \left(\pm\sqrt{\beta(\rho - 1)},\ \pm\sqrt{\beta(\rho - 1)},\ \rho - 1\right) \approx (\pm 8.49,\ \pm 8.49,\ 27)</span>
+    <p>The origin (no convection) is unstable once <span class="tex">\rho > 1</span>: the fluid starts to roll. Linearising around <span class="tex">C_\pm</span> shows that they too lose stability, through a pair of complex eigenvalues crossing into the right half-plane, once</p>
+    <span class="texd">\rho > \rho_H = \frac{\sigma\,(\sigma + \beta + 3)}{\sigma - \beta - 1} = \frac{10\,(10 + 8/3 + 3)}{10 - 8/3 - 1} \approx 24.74</span>
+    <p>At <span class="tex">\rho = 28</span> every fixed point repels, so the solution can never come to rest. It can't escape to infinity either: the system shrinks volumes everywhere, at a fixed rate set by the divergence of <span class="tex">f</span>,</p>
+    <span class="texd">\nabla \cdot f = \frac{\partial \dot x}{\partial x} + \frac{\partial \dot y}{\partial y} + \frac{\partial \dot z}{\partial z} = -(\sigma + 1 + \beta) \approx -13.7</span>
+    <p>so any blob of starting states shrinks in volume by a factor of <span class="tex">e^{-13.7}</span> every time unit. Trapped, never resting, and squeezed to zero volume: that leaves a thin, endlessly folded set with a fractal structure, the attractor.</p>
+  </details>
+</section>
+
+<section class="col">
+  <h2>3. The butterfly effect</h2>
+  <p>Now run the model twice, the second time with the starting <span class="tex">x</span> nudged by a tiny amount <span class="tex">\delta_0</span>. For a while the two forecasts agree perfectly. Then they don't. Plotted on a log scale, the gap between them climbs along a straight line, which means it grows exponentially:</p>
+  <span class="texd">|\delta(t)| \approx |\delta_0|\, e^{\lambda t}</span>
+  <p>The growth rate <span class="tex">\lambda</span> is the <em>largest Lyapunov exponent</em>. For Lorenz's system it is about 0.906 per time unit (this page measures it live, below). So the gap doubles every <span class="tex">\ln 2 / \lambda \approx 0.77</span> time units, however small it started. A system with a positive Lyapunov exponent is chaotic.</p>
+  <details class="derive">
+    <summary>Where the exponent comes from</summary>
+    <p>For a small gap <span class="tex">\boldsymbol{\delta}</span> between two runs, expand <span class="tex">f</span> to first order:</p>
+    <span class="texd">\frac{d\boldsymbol{\delta}}{dt} = f(\mathbf{x} + \boldsymbol{\delta}) - f(\mathbf{x}) \approx J(\mathbf{x})\,\boldsymbol{\delta}, \qquad J = \frac{\partial f}{\partial \mathbf{x}} = \begin{pmatrix} -\sigma & \sigma & 0 \\ \rho - z & -1 & -x \\ y & x & -\beta \end{pmatrix}</span>
+    <p>The Jacobian <span class="tex">J</span> stretches the gap in some directions and squeezes it in others, and it changes as the state moves. Averaged over a long run, the gap's growth settles to one rate:</p>
+    <span class="texd">\lambda = \lim_{t \to \infty} \frac{1}{t} \ln \frac{|\boldsymbol{\delta}(t)|}{|\boldsymbol{\delta}_0|}</span>
+    <p>To measure it without the gap growing until it's no longer small, follow a partner run a distance <span class="tex">10^{-8}</span> away, record how much the gap grows each time unit, rescale it back, and average the logarithms. That is what the code does. It gives 0.90 to 0.91 depending on the starting point; long, careful computations put the value at about 0.906.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-twins">
+  <div class="scope">
+    <div class="grid2">
+      <div class="stack">
+        <p class="plot-label"><b>The attractor</b>, seen from the side (<span style="color:var(--probe)">run A</span>, <span style="color:var(--signal)">run B</span>)</p>
+        <canvas id="tw-att" style="height:300px"></canvas>
+      </div>
+      <div class="stack">
+        <p class="plot-label"><b>x over time</b> for both runs</p>
+        <canvas id="tw-x" style="height:130px"></canvas>
+        <p class="plot-label"><b>log₁₀ of the gap</b>, with the slope λ / ln 10 (dashed)</p>
+        <canvas id="tw-gap" style="height:130px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="tw-d">Starting difference</label><output for="tw-d"></output></div>
+      <input type="range" id="tw-d" min="1" max="12" value="6"></div>
+    <button class="btn" id="tw-play"><span class="ico"></span><span class="lbl">Run both forecasts</span></button>
+    <p class="readout">The runs part ways (gap above 1) at <strong id="tw-split">–</strong>. The formula predicts <strong id="tw-pred">–</strong>.</p>
+    <p class="readout">Measured Lyapunov exponent: <strong id="tw-lam">…</strong></p>
+  </div>
+  <figcaption>Make the starting difference a million times smaller and the runs stay together only about 15 time units longer. That's the logarithm at work, and it's the subject of the next section.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>4. The forecast horizon</h2>
+  <p>Say a forecast stops being useful once its error reaches some tolerance <span class="tex">\Delta</span>. Setting <span class="tex">|\delta_0| e^{\lambda T} = \Delta</span> and solving for the time <span class="tex">T</span>:</p>
+  <span class="texd">T = \frac{1}{\lambda}\,\ln\frac{\Delta}{|\delta_0|}</span>
+  <p>The initial error sits inside a logarithm, and that is unforgiving. Measure today's weather ten times more accurately and you gain only</p>
+  <span class="texd">\Delta T = \frac{\ln 10}{\lambda}</span>
+  <p>of extra forecast, about 2.6 time units for Lorenz's system, and the same again for the next tenfold improvement. Better data helps, but each gain costs ten times more than the last.</p>
+  <p>The real atmosphere follows the same logic. A 2019 study ran the world's leading global models at 9 km and 3 km resolution, nudging their starting states first by realistic amounts and then by ten times less. Today's forecasts of day-to-day midlatitude weather stay useful for about ten days. Even a nearly perfect model with nearly perfect data would lose track after about two weeks, close to Lorenz's original estimate. Cutting the starting errors tenfold would add only three to five days.</p>
+  <p>Forecasts have still improved steadily, by about one day of useful lead time per decade over the past forty years: today's six-day forecast is as good as the five-day forecast of ten years before. That progress is closing in on a wall set by chaos itself.</p>
+  <details class="derive">
+    <summary>Why small things fail first</summary>
+    <p>The atmosphere is not one Lorenz system but motions on every scale, from gusts to continent-sized waves, and small eddies spin faster, so their errors grow faster. In those high-resolution experiments, errors saturated first at the smallest scales and then spread upward: within about 3 days for scales below 200 km, 5 days below 400 km and 10 days below 1000 km. A thunderstorm is far less predictable than the weather system it sits in. This is why a forecast can be confident about a region's rain on day 4 but not about which village it falls on.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-horizon">
+  <div class="scope">
+    <p class="plot-label"><b>Forecast horizon T</b> for starting errors 10⁻¹ to 10⁻¹² (your setting highlighted)</p>
+    <canvas id="hz-bars" style="height:220px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="hz-e">Starting error</label><output for="hz-e"></output></div>
+      <input type="range" id="hz-e" min="1" max="12" value="3"></div>
+    <div class="ctl"><div class="ctl-head"><label for="hz-tol">Tolerance Δ</label><output for="hz-tol"></output></div>
+      <input type="range" id="hz-tol" min="1" max="20" value="10"></div>
+    <div class="ctl"><div class="ctl-head"><label for="hz-lam">Growth rate λ</label><output for="hz-lam"></output></div>
+      <input type="range" id="hz-lam" min="20" max="200" value="91"></div>
+    <p class="readout">Horizon <strong id="hz-T">–</strong> time units. Each tenfold improvement adds <strong id="hz-dT">–</strong>.</p>
+  </div>
+  <figcaption>The bars climb in equal steps while the starting error shrinks by a factor of ten each time. To double the horizon, you have to square the accuracy.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>5. Ensembles: chaos turned into probabilities</h2>
+  <p>We can never measure the starting state exactly, so forecasting centres stopped pretending to. They run the model many times, each from a start nudged within the measurement error, and read the spread. The European centre runs 50 of these <em>ensemble members</em> out to 15 days and beyond. If 35 of 50 runs bring rain to a district on day 4, the forecast says 70%:</p>
+  <span class="texd">P(\text{rain on day } d) \approx \frac{\#\{\text{members with rain on day } d\}}{N}</span>
+  <p>At first the members agree and the probability is close to 0% or 100%. As chaos pulls them apart, it drifts towards the <em>climatological</em> value, how often it rains on that date in an average year. Once it gets there, the forecast knows nothing a calendar doesn't.</p>
+  <p>For an advisory, the probability is what matters. Spraying a pesticide just before heavy rain wastes it, and sowing into a dry spell wastes seed. A crop model fed a single forecast can't tell a sure thing from a coin toss. Fed the ensemble's probability, it can say "spray today" when rain is unlikely and "wait" when it isn't. Beyond the horizon, the honest answer is climatology.</p>
+  <details class="derive">
+    <summary>Why 50 members, and not 5?</summary>
+    <p>Estimating a probability <span class="tex">p</span> from <span class="tex">N</span> runs is like estimating a coin's bias from <span class="tex">N</span> tosses. The estimate's standard error is</p>
+    <span class="texd">\text{SE}(\hat p) = \sqrt{\frac{p\,(1 - p)}{N}}</span>
+    <p>which is largest at <span class="tex">p = 0.5</span>: about ±22 percentage points with 5 members, ±7 with 50 and ±5 with 100. Fifty members is roughly where the probability becomes precise enough to act on without the computing cost exploding. Each member is a full forecast.</p>
+  </details>
+</section>
+
+<figure class="inst" id="w-ens">
+  <div class="scope">
+    <p class="plot-label"><b>Ensemble members</b>: x over time. Above the dashed line, a run is in the right lobe of the attractor (call it "rain").</p>
+    <canvas id="en-sp" style="height:200px"></canvas>
+    <p class="plot-label"><b>The forecast probability</b> of "rain", with the climatological rate (dashed)</p>
+    <canvas id="en-p" style="height:130px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="en-n">Members</label><output for="en-n"></output></div>
+      <input type="range" id="en-n" min="5" max="100" value="50"></div>
+    <div class="ctl"><div class="ctl-head"><label for="en-s">Measurement error</label><output for="en-s"></output></div>
+      <input type="range" id="en-s" min="1" max="9" value="3"></div>
+    <div class="ctl"><div class="ctl-head"><label for="en-t">Advisory for lead time</label><output for="en-t"></output></div>
+      <input type="range" id="en-t" min="0" max="200" value="60"></div>
+    <button class="btn" id="en-new"><span class="ico"></span><span class="lbl">New starting weather</span></button>
+    <p class="readout">P("rain") = <strong id="en-pr">–</strong> · <span class="verdict" id="en-adv"></span></p>
+  </div>
+  <figcaption>Shrink the measurement error and the members stay together longer, but they always fan out in the end. Try the advisory slider at short, medium and long lead times.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>6. Weather versus climate</h2>
+  <p>If the path is unpredictable, how can anyone talk about next season? Because chaos scrambles <em>where</em> the system is, not <em>what it does on average</em>. Start Lorenz's system from two completely different states and their histories soon have nothing in common. But the share of time each spends at each value, in each lobe, at each height, comes out the same, because it is set by the attractor and not by the start. Weather is the path. Climate is the attractor's statistics.</p>
+  <p>Seasonal outlooks, such as the monsoon forecast that sets the tone for a kharif season, work at that level. They lean on slow parts of the Earth system, above all ocean temperatures, which can tilt the odds months ahead: the tropical sea-surface patterns of El Niño can be predicted three to four months in advance. Such outlooks give odds ("an above-normal season is more likely"), never the date of the first rain.</p>
+</section>
+
+<section class="col">
+  <h2>7. Chaos in one line</h2>
+  <p>Chaos needs no supercomputer. In 1976 the ecologist Robert May studied what may be the simplest nonlinear rule there is, a model of insects whose generations don't overlap, a group that includes many crop and orchard pests:</p>
+  <span class="texd">x_{n+1} = r\, x_n\, (1 - x_n)</span>
+  <p>Here <span class="tex">x_n</span> is this year's population as a share of the most the land can hold. <span class="tex">r</span> is how fast the insects breed, and the <span class="tex">(1 - x_n)</span> factor is crowding. Turn up <span class="tex">r</span> and the long-run behaviour changes. Below 3 the population settles to a steady value. At 3 it starts flipping between two values, then between 4, 8, 16 and so on, with the doublings piling up at <span class="tex">r = 3.5699\ldots</span>. Beyond that the population never settles: it is chaotic, apart from narrow windows of order, the widest a 3-year cycle that appears at <span class="tex">r = 1 + \sqrt{8} \approx 3.83</span>.</p>
+  <details class="derive">
+    <summary>Why the steady state breaks at r = 3</summary>
+    <p>A steady population solves <span class="tex">x^* = r x^* (1 - x^*)</span>, so <span class="tex">x^* = 1 - 1/r</span>. Nudge it by <span class="tex">\epsilon</span>: one generation later the nudge is multiplied by the slope of the map there,</p>
+    <span class="texd">f'(x) = r\,(1 - 2x) \quad\Longrightarrow\quad f'(x^*) = r\left(1 - 2 + \frac{2}{r}\right) = 2 - r</span>
+    <p>The nudge dies away if <span class="tex">|2 - r| < 1</span>, which is <span class="tex">1 < r < 3</span>. At <span class="tex">r = 3</span> the multiplier reaches <span class="tex">-1</span>: nudges flip sign each generation without shrinking, and a 2-cycle is born. The Lyapunov exponent is the same idea averaged along the orbit,</p>
+    <span class="texd">\lambda = \lim_{n \to \infty} \frac{1}{n} \sum_{k=0}^{n-1} \ln\left|\,r\,(1 - 2 x_k)\right|</span>
+    <p>It is negative wherever the population settles into a cycle and positive in chaos. At <span class="tex">r = 4</span> it is exactly <span class="tex">\ln 2</span>: each generation doubles the uncertainty, so every year of forecast costs one binary digit of the starting count.</p>
+  </details>
+  <p>May fitted equations of this kind to life tables of 28 insect populations. Most wild populations sat in the calm, stable range, while laboratory populations swung more. Real pests are usually tamer than the model at its wildest. His point still stands, and he ended his paper by asking for these equations to be taught early: simple, fully known rules can produce behaviour you cannot forecast far ahead.</p>
+</section>
+
+<figure class="inst" id="w-log">
+  <div class="scope">
+    <div class="grid2">
+      <div class="stack">
+        <p class="plot-label"><b>The population, year by year</b> (two runs started 0.001 apart)</p>
+        <canvas id="lg-ts" style="height:190px"></canvas>
+      </div>
+      <div class="stack">
+        <p class="plot-label"><b>Cobweb</b>: each year read off the curve, reflected in the diagonal</p>
+        <canvas id="lg-cob" style="height:190px"></canvas>
+      </div>
+    </div>
+    <p class="plot-label"><b>Bifurcation diagram</b>: where the population ends up for every r (your r marked)</p>
+    <canvas id="lg-bif" style="height:200px"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctl"><div class="ctl-head"><label for="lg-r">Breeding rate r</label><output for="lg-r"></output></div>
+      <input type="range" id="lg-r" min="2500" max="4000" value="2800"></div>
+    <p class="readout">Lyapunov exponent λ = <strong id="lg-lam">–</strong> · <span id="lg-kind"></span></p>
+  </div>
+  <figcaption>Slide r past 3, then 3.45, then 3.57. Near 3.83 the chaos suddenly gives way to a 3-year cycle. In the chaotic range, watch the two runs that start 0.001 apart: they part ways within a few dozen generations.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>What to take away</h2>
+  <p>A forecast is a dynamical system stepped forward from a measured start. In a chaotic system, errors in that start grow like <span class="tex">e^{\lambda t}</span>, so the forecast horizon <span class="tex">T = \frac{1}{\lambda}\ln(\Delta/\delta_0)</span> grows only logarithmically as measurements improve. For day-to-day weather that wall sits at about two weeks. Ensembles turn the spread into honest probabilities that fade to climatology, and the attractor's statistics stay predictable even when its path is not. Next, the same mathematics applied to living things: how epidemics rise, peak and fade.</p>
+</section>
+
+<section class="col">
+  <h2>Sources</h2>
+  <ol class="sources">
+    <li>Lorenz, E. N. (1963). Deterministic nonperiodic flow. <em>Journal of the Atmospheric Sciences</em> 20, 130–141. <a href="https://doi.org/10.1175/1520-0469(1963)020%3C0130:DNF%3E2.0.CO;2">doi:10.1175/1520-0469(1963)020&lt;0130:DNF&gt;2.0.CO;2</a></li>
+    <li>Zhang, F., Sun, Y. Q., Magnusson, L., Buizza, R., Lin, S.-J., Chen, J.-H. &amp; Emanuel, K. (2019). What is the predictability limit of midlatitude weather? <em>Journal of the Atmospheric Sciences</em> 76, 1077–1091. <a href="https://doi.org/10.1175/JAS-D-18-0269.1">doi:10.1175/JAS-D-18-0269.1</a></li>
+    <li>Bauer, P., Thorpe, A. &amp; Brunet, G. (2015). The quiet revolution of numerical weather prediction. <em>Nature</em> 525, 47–55. <a href="https://doi.org/10.1038/nature14956">doi:10.1038/nature14956</a></li>
+    <li>May, R. M. (1976). Simple mathematical models with very complicated dynamics. <em>Nature</em> 261, 459–467. <a href="https://doi.org/10.1038/261459a0">doi:10.1038/261459a0</a></li>
+    <li>India Meteorological Department / Ministry of Earth Sciences: Gramin Krishi Mausam Sewa, weather-based agromet advisory services (5-day district and block forecasts; advisories every Tuesday and Friday). <a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2223075">pib.gov.in</a></li>
+  </ol>
+</section>
+</main>
+
+<footer class="next">
+  Previous: <a href="../shape-of-data/index.html">The Shape of Data</a>.<br>
+  Coming next in Dynamical Systems &amp; Chaos: how epidemics rise, peak and fade, and what vaccination does to the curve.<br>
+  Part of <a href="../index.html">Math in Motion</a>. The code that made this video and these instruments is <a id="repo-link" href="#">on GitHub</a>.
+</footer>
+
+<script src="../shared/mim.js"></script>
+<script defer src="../shared/katex/katex.min.js"
+  onload="document.querySelectorAll('.tex,.texd').forEach(function(el){try{katex.render(el.textContent,el,{displayMode:el.classList.contains('texd'),throwOnError:false});}catch(e){}})"></script>
+<script>
+const REPO_URL = "https://github.com/pratikrelekar/math-in-motion";   // edit if your repo lives elsewhere
+document.getElementById("repo-link").href = REPO_URL;
+
+(function () {
+  const { Plot, C, slider, rng, whileVisible, onResize, playButton, TAU } = MIM;
+  MIM.guardVideo(document.querySelector(".video video"));
+
+  // ------------------------------------------------------------ the maths (same as common/chaos.py)
+  const SIG = 10, RHO = 28, BET = 8 / 3, DT = 0.005, LAM = 0.906;
+  const f = (s) => [SIG * (s[1] - s[0]), s[0] * (RHO - s[2]) - s[1], s[0] * s[1] - BET * s[2]];
+  function rk4(s, dt = DT) {
+    const k1 = f(s), a = s.map((v, i) => v + 0.5 * dt * k1[i]);
+    const k2 = f(a), b = s.map((v, i) => v + 0.5 * dt * k2[i]);
+    const k3 = f(b), c = s.map((v, i) => v + dt * k3[i]);
+    const k4 = f(c);
+    return s.map((v, i) => v + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+  }
+  function run(s0, tEnd, dt = DT) {          // states at 0, dt, ..., tEnd
+    const n = Math.round(tEnd / dt), out = new Array(n + 1); let s = s0.slice(); out[0] = s;
+    for (let k = 1; k <= n; k++) { s = rk4(s, dt); out[k] = s; }
+    return out;
+  }
+  function spinUp(seed, t = 30) {
+    const r = rng(seed); let s = [r() * 20 - 10, r() * 20 - 10, 10 + r() * 30];
+    for (let k = 0; k < t / DT; k++) s = rk4(s);
+    return s;
+  }
+  function lyapunov(seed = 1, tTotal = 300, d0 = 1e-8) {   // the twin-run (Benettin) method
+    let a = spinUp(seed), b = [a[0] + d0, a[1], a[2]], acc = 0; const per = Math.round(1 / DT);
+    for (let m = 0; m < tTotal; m++) {
+      for (let k = 0; k < per; k++) { a = rk4(a); b = rk4(b); }
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      acc += Math.log(d / d0);
+      b = a.map((v, i) => v + (b[i] - v) * d0 / d);
+    }
+    return acc / tTotal;
+  }
+  const horizon = (e0, tol, lam) => Math.log(tol / e0) / lam;
+  window.MIM_CHAOS = { rk4, run, lyapunov, horizon, spinUp };
+
+  /** A plot of the attractor seen from the side: x across, z up. */
+  const attPlot = (cv) => new Plot(cv, { x: [-24, 24], y: [-2, 54], pad: { l: 6, r: 6, t: 6, b: 6 } });
+  function trail(p, pts, from, to, color, width = 1.6, alpha = 1) {
+    const g = p.g; g.save(); g.strokeStyle = color; g.lineWidth = width; g.globalAlpha = alpha; g.lineJoin = "round"; g.beginPath();
+    for (let i = Math.max(0, from); i <= to; i++) { const X = p.X(pts[i][0]), Y = p.Y(pts[i][2]); i === Math.max(0, from) ? g.moveTo(X, Y) : g.lineTo(X, Y); }
+    g.stroke(); g.restore();
+  }
+
+  // ------------------------------------------------------------ hero: two runs that start together and part
+  (function hero() {
+    const cv = document.getElementById("hero");
+    const p = attPlot(cv);
+    let seed = 5, A, B, k = 0, N;
+    function reset() {
+      const s = spinUp(seed++);
+      A = run(s, 60); B = run([s[0] + 1e-5, s[1], s[2]], 60); N = A.length - 1; k = 0;
+    }
+    const ink = () => getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+    function draw() {
+      p.clear();
+      const g = p.g, w = p.w, h = p.h, sc = Math.min(w / 50, h / 54);
+      p.x = [-w / sc / 2, w / sc / 2]; p.y = [26 - h / sc / 2, 26 + h / sc / 2];
+      trail(p, B, k - 900, k, C.signal, 2.2, 0.9);
+      trail(p, A, k - 900, k, ink(), 1.1, 0.8);
+      g.save(); g.fillStyle = ink(); g.beginPath(); g.arc(p.X(A[k][0]), p.Y(A[k][2]), 3.5, 0, TAU); g.fill();
+      g.fillStyle = C.signal; g.beginPath(); g.arc(p.X(B[k][0]), p.Y(B[k][2]), 3.5, 0, TAU); g.fill(); g.restore();
+    }
+    reset();
+    cv.addEventListener("pointerdown", () => { reset(); draw(); });
+    if (MIM.reduceMotion()) { k = Math.round(N * 0.6); draw(); onResize(draw); return; }
+    whileVisible(cv, (dt) => { k = Math.min(N, k + Math.max(1, Math.round(dt * 160))); if (k >= N) reset(); draw(); });
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 1. the butterfly effect
+  (function twins() {
+    const pa = attPlot(document.getElementById("tw-att"));
+    const T_END = 30;
+    const px = new Plot(document.getElementById("tw-x"), { x: [0, T_END], y: [-22, 22], pad: { l: 8, r: 8, t: 6, b: 18 } });
+    const pg = new Plot(document.getElementById("tw-gap"), { x: [0, T_END], y: [-13, 2], pad: { l: 30, r: 8, t: 6, b: 18 } });
+    const s0 = spinUp(11);
+    let A, B, gap, k, playing = null;
+    const D = slider("tw-d", { map: (v) => Math.pow(10, -v), fmt: (v) => "10^-" + Math.round(-Math.log10(v)), onInput: () => { compute(); k = A.length - 1; draw(); } });
+    function compute() {
+      A = run(s0, T_END); B = run([s0[0] + D.value, s0[1], s0[2]], T_END);
+      gap = A.map((a, i) => Math.log10(Math.max(1e-16, Math.hypot(B[i][0] - a[0], B[i][1] - a[1], B[i][2] - a[2]))));
+      const iSplit = gap.findIndex((v) => v > 0);
+      document.getElementById("tw-split").textContent = iSplit < 0 ? `after ${T_END}` : `t ≈ ${(iSplit * DT).toFixed(1)}`;
+      document.getElementById("tw-pred").textContent = `t ≈ ${horizon(D.value, 1, LAM).toFixed(1)}`;
+    }
+    function draw() {
+      pa.clear();
+      trail(pa, A, 0, k, C.probe, 1.2, 0.8); trail(pa, B, 0, k, C.signal, 1.2, 0.8);
+      const ticks = [0, 10, 20, 30].map((v) => [v, String(v)]);
+      px.clear().axes({ xTicks: ticks, yAxis: false });
+      const idx = []; for (let i = 0; i <= k; i += 6) idx.push(i);
+      px.line(idx.map((i) => i * DT), idx.map((i) => A[i][0]), C.probe, 1.6);
+      px.line(idx.map((i) => i * DT), idx.map((i) => B[i][0]), C.signal, 1.6, 0.9);
+      pg.clear().axes({ xTicks: ticks, zero: false });
+      for (const v of [-12, -9, -6, -3, 0]) pg.text(v === 0 ? "1" : "1e" + v, 0, v, { color: C.scopeDim, dx: -4, align: "right", base: "middle", size: 10 });
+      pg.hline(0, C.scopeGrid, [3, 3], 1);
+      const g0 = Math.log10(D.value), slope = LAM / Math.LN10;
+      pg.line([0, T_END], [g0, g0 + slope * T_END], C.trace, 1.5, 0.7);
+      pg.line(idx.map((i) => i * DT), idx.map((i) => gap[i]), C.signal, 1.8);
+    }
+    playButton(document.getElementById("tw-play"), () => {
+      k = 0; let alive = true;
+      const step = () => { if (!alive) return; k = Math.min(A.length - 1, k + 40); draw(); if (k < A.length - 1) playing = requestAnimationFrame(step); };
+      playing = requestAnimationFrame(step);
+      return () => { alive = false; cancelAnimationFrame(playing); };
+    }, { autoStopAfter: 6 });
+    compute(); k = A.length - 1; draw(); onResize(draw);
+    setTimeout(() => { document.getElementById("tw-lam").textContent = `λ ≈ ${lyapunov(2).toFixed(3)} per time unit (twin-run method, 300 time units)`; }, 400);
+  })();
+
+  // ------------------------------------------------------------ 2. the horizon calculator
+  (function horizonWidget() {
+    const p = new Plot(document.getElementById("hz-bars"), { x: [0.3, 12.7], y: [0, 1], pad: { l: 10, r: 10, t: 22, b: 22 } });
+    const E = slider("hz-e", { map: (v) => Math.pow(10, -v), fmt: (v) => "10^-" + Math.round(-Math.log10(v)), onInput: draw });
+    const TOL = slider("hz-tol", { map: (v) => +v, fmt: (v) => String(v), onInput: draw });
+    const L = slider("hz-lam", { map: (v) => v / 100, fmt: (v) => v.toFixed(2), onInput: draw });
+    function draw() {
+      const T = Array.from({ length: 12 }, (_, i) => horizon(Math.pow(10, -(i + 1)), TOL.value, L.value));
+      const top = Math.max(...T) * 1.12; p.y = [0, top];
+      p.clear().axes({ xTicks: T.map((_, i) => [i + 1, "1e-" + (i + 1)]), yAxis: false });
+      const mine = Math.round(-Math.log10(E.value)) - 1;
+      p.bars(T.map((_, i) => i + 1), T, (i) => (i === mine ? C.signal : C.probe), Math.max(8, p.w / 20), 0.9);
+      T.forEach((t, i) => p.text(t.toFixed(1), i + 1, t, { color: i === mine ? C.signal : C.scopeDim, align: "center", dy: -6, size: 10 }));
+      document.getElementById("hz-T").textContent = horizon(E.value, TOL.value, L.value).toFixed(1);
+      document.getElementById("hz-dT").textContent = (Math.LN10 / L.value).toFixed(1) + " time units";
+    }
+    draw(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 3. ensembles and an advisory
+  (function ensembleWidget() {
+    const T_END = 20, sp = new Plot(document.getElementById("en-sp"), { x: [0, T_END], y: [-22, 22], pad: { l: 8, r: 8, t: 6, b: 18 } });
+    const pp = new Plot(document.getElementById("en-p"), { x: [0, T_END], y: [0, 1], pad: { l: 34, r: 8, t: 6, b: 18 } });
+    let seed = 21, base = spinUp(seed), members = [];
+    const NM = slider("en-n", { map: (v) => +v, fmt: (v) => String(v), onInput: compute });
+    const SP = slider("en-s", { map: (v) => Math.pow(10, -v), fmt: (v) => "10^-" + Math.round(-Math.log10(v)), onInput: compute });
+    const LT = slider("en-t", { map: (v) => v / 10, fmt: (v) => v.toFixed(1), onInput: draw });
+    const STEP = 4, CLIM = 0.5;     // the attractor is symmetric: in the long run half the time is spent in each lobe
+    function compute() {
+      const r = rng(7), sd = SP.value, n = Math.round(T_END / DT);
+      members = [];
+      for (let m = 0; m < NM.value; m++) {
+        const g = () => { let u = 0; for (let i = 0; i < 6; i++) u += r(); return (u - 3) * Math.SQRT2; };   // ~N(0,1)
+        let s = [base[0] + sd * g(), base[1] + sd * g(), base[2] + sd * g()];
+        const xs = [s[0]];
+        for (let k = 1; k <= n; k++) { s = rk4(s); if (k % STEP === 0) xs.push(s[0]); }
+        members.push(xs);
+      }
+      draw();
+    }
+    function draw() {
+      const ticks = [0, 5, 10, 15, 20].map((v) => [v, String(v)]);
+      sp.clear().axes({ xTicks: ticks, yAxis: false });
+      const ts = members[0].map((_, i) => i * STEP * DT);
+      for (const xs of members) sp.line(ts, xs, C.probe, 1, 0.35);
+      const P = ts.map((_, i) => members.reduce((c, xs) => c + (xs[i] > 0 ? 1 : 0), 0) / members.length);
+      pp.clear().axes({ xTicks: ticks, zero: false });
+      for (const v of [0, 0.5, 1]) pp.text((v * 100) + "%", 0, v, { color: C.scopeDim, dx: -4, align: "right", base: "middle", size: 10 });
+      pp.hline(CLIM, C.scopeDim, [4, 4], 1);
+      pp.line(ts, P, C.signal, 2.2);
+      const t = LT.value, i = Math.min(P.length - 1, Math.round(t / (STEP * DT))), pr = P[i];
+      sp.vline(t, C.scopeInk, [3, 3], 1, 0.7); pp.vline(t, C.scopeInk, [3, 3], 1, 0.7);
+      document.getElementById("en-pr").textContent = Math.round(pr * 100) + "%";
+      const n = members.length, se = Math.sqrt(Math.max(pr * (1 - pr), 0.25 / n) / n);
+      const adv = pr <= 0.2 ? "Rain unlikely: a good day to spray." : pr >= 0.8 ? "Rain likely: hold off spraying; skip irrigation."
+        : Math.abs(pr - CLIM) <= 2 * se + 0.05 ? "No better than climatology: the forecast has run out." : "Uncertain: plan for both, or wait for the next forecast.";
+      document.getElementById("en-adv").textContent = adv;
+    }
+    document.getElementById("en-new").addEventListener("click", () => { base = spinUp(++seed); compute(); });
+    compute(); onResize(draw);
+  })();
+
+  // ------------------------------------------------------------ 4. the logistic map
+  (function logistic() {
+    const ts = new Plot(document.getElementById("lg-ts"), { x: [0, 60], y: [0, 1], pad: { l: 8, r: 8, t: 6, b: 18 } });
+    const cb = new Plot(document.getElementById("lg-cob"), { x: [0, 1], y: [0, 1], pad: { l: 8, r: 8, t: 6, b: 8 } });
+    const bf = new Plot(document.getElementById("lg-bif"), { x: [2.5, 4], y: [0, 1], pad: { l: 8, r: 8, t: 6, b: 18 } });
+    const R = slider("lg-r", { map: (v) => v / 1000, fmt: (v) => v.toFixed(3), onInput: draw });
+    const orbit = (r, x0, n) => { const xs = [x0]; for (let i = 0; i < n; i++) xs.push(r * xs[i] * (1 - xs[i])); return xs; };
+    function lyap(r) { let x = 0.2, acc = 0; for (let i = 0; i < 500; i++) x = r * x * (1 - x); for (let i = 0; i < 4000; i++) { x = r * x * (1 - x); acc += Math.log(Math.abs(r * (1 - 2 * x)) + 1e-300); } return acc / 4000; }
+    let bifImg = null;
+    function drawBif() {
+      bf.clear().axes({ xTicks: [2.5, 3, 3.5, 4].map((v) => [v, String(v)]), yAxis: false });
+      const g = bf.g, cols = Math.max(200, Math.round(bf.w));
+      g.save(); g.fillStyle = C.probe; g.globalAlpha = 0.35;
+      for (let c = 0; c < cols; c++) {
+        const r = 2.5 + 1.5 * c / (cols - 1); let x = 0.2;
+        for (let i = 0; i < 400; i++) x = r * x * (1 - x);
+        for (let i = 0; i < 120; i++) { x = r * x * (1 - x); g.fillRect(bf.X(r), bf.Y(x), 1, 1); }
+      }
+      g.restore();
+      bifImg = g.getImageData(0, 0, bf.c.width, bf.c.height);
+    }
+    function draw() {
+      const r = R.value, a = orbit(r, 0.2, 60), b = orbit(r, 0.201, 60), idx = a.map((_, i) => i);
+      ts.clear().axes({ xTicks: [0, 20, 40, 60].map((v) => [v, String(v)]), zero: false });
+      ts.line(idx, b, C.signal, 1.4, 0.8); ts.line(idx, a, C.probe, 1.6);
+      cb.clear().axes({ zero: false });
+      const xs = Array.from({ length: 101 }, (_, i) => i / 100);
+      cb.line(xs, xs.map((x) => r * x * (1 - x)), C.trace, 2); cb.line([0, 1], [0, 1], C.scopeDim, 1);
+      const w = orbit(r, 0.2, 80), g = cb.g; g.save(); g.strokeStyle = C.signal; g.lineWidth = 1; g.globalAlpha = 0.7; g.beginPath();
+      g.moveTo(cb.X(w[0]), cb.Y(0));
+      for (let i = 0; i < 80; i++) { g.lineTo(cb.X(w[i]), cb.Y(w[i + 1])); g.lineTo(cb.X(w[i + 1]), cb.Y(w[i + 1])); }
+      g.stroke(); g.restore();
+      if (!bifImg) drawBif(); else bf.g.putImageData(bifImg, 0, 0);
+      bf.vline(r, C.signal, [], 1.5, 0.9);
+      const lam = lyap(r);
+      document.getElementById("lg-lam").textContent = lam.toFixed(3);
+      document.getElementById("lg-kind").textContent = lam > 0.005 ? "positive: chaos" : "negative: it settles into a steady value or a cycle";
+    }
+    draw(); onResize(() => { bifImg = null; draw(); });
+  })();
+})();
+</script>
+</body>
+</html>

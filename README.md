@@ -19,6 +19,7 @@ hook → intuition (pictures, no symbols) → the maths (colour-coded to the pic
 | `lessons/harmony/why_notes_clash.py` | Consonance and dissonance: beats, roughness, harmonicity | ① why a fifth sounds smooth and a minor second tense ② the Plomp–Levelt / Sethares roughness curve ③ the dissonance curve of real notes ④ equal temperament |
 | `lessons/topology/shape_of_data.py` | Topological data analysis: Euler characteristic, Rips complexes, boundary matrices, Betti numbers, persistent homology, cubical complexes and Betti curves of images | ① seeing the shape of a point cloud ② sensor coverage without GPS ③ loops in viral evolution ④ pockets for drug design |
 | `lessons/mood/what_music_does.py` | Spectral centroid, autocorrelation, wavelength, cents, binaural beats | ① brightness (and why distortion is bright) ② how apps find tempo ③ why bass is felt and leads the beat ④ dopamine and chills; metal and anger ⑤ myths: 432 Hz, 528 Hz, brainwave tuning, Mozart |
+| `lessons/chaos/why_forecasts_run_out.py` | Dynamical systems and chaos: the Lorenz equations, Lyapunov exponents, the forecast horizon, ensembles, the logistic map | ① why weather forecasts run out at about two weeks ② ensemble probabilities for farm advisories ③ weather versus climate ④ May's insect-population model |
 
 ## Scenes in Lesson 3 (Why Some Notes Clash)
 
@@ -37,6 +38,26 @@ with the same pipeline as Lessons 1–2. A literature review behind its claims i
 | `H4_AddingUpPartials` | Two stacks of partials; D(r) traced live from unison to the octave, its dips at 6/5, 5/4, 4/3, 3/2, 5/3, 2/1 |
 | `H5_Harmonicity` | Shared period T = q/f₁ = 1/gcd; a table of repeat times; equal temperament's slightly flat fifth; the evidence and its cultural caveat |
 | `H6_Recap` | The three equations side by side |
+
+## Scenes in Lesson 6 (Why Forecasts Run Out)
+
+The first lesson of the Dynamical Systems & Chaos topic. The maths is in `common/chaos.py`
+(numpy only): the Lorenz system stepped with fourth-order Runge–Kutta, the largest Lyapunov
+exponent by the twin-run method (it measures 0.90 to 0.91; the accepted value is about 0.906),
+the forecast horizon, ensembles and the logistic map. The interactive page runs the same
+maths in the browser.
+
+| Scene | What the viewer sees |
+|---|---|
+| `W1_Forecasts` | A 15-day strip of fading forecast confidence; the 5-day district forecasts behind India's farm advisories |
+| `W2_Stepping` | A weather model as a dynamical system: state, dx/dt = f(x), Euler steps along a flow |
+| `W3_Lorenz` | Lorenz's three equations and the attractor traced point by point |
+| `W4_Butterfly` | Two runs 10⁻⁶ apart, together then apart; the log of the gap climbing at slope λ ≈ 0.9 |
+| `W5_Horizon` | T = (1/λ) ln(tolerance / error) as bars; ln 10/λ per tenfold; Zhang et al. (2019): ~10 days now, ~2 weeks at best |
+| `W6_Ensembles` | 40 nudged runs fanning out; the share in each lobe becomes a probability that fades to climatology |
+| `W7_Climate` | Two far-apart starts, different paths, identical statistics; seasonal outlooks |
+| `W8_Logistic` | May's x → r x (1 − x): settling, 2- and 4-cycles, chaos; the bifurcation diagram and 3.5699… |
+| `W9_Recap` | The lesson in five lines |
 
 ## Scenes in Lesson 5 (The Shape of Data)
 
